@@ -1,0 +1,1773 @@
+import {
+  deriveTweetTimestampMs,
+  evaluateAuthorProfile,
+  evaluateTweet,
+  isValidDomainRule,
+  normalizeDomainRule,
+  SlidingWindowTracker,
+  ThreadDuplicateTracker,
+} from './engine';
+import type {
+  CrowdBlockSnapshot,
+  EvaluateTweetOptions,
+  ExtractedAuthor,
+  ExtractedTweet,
+  FilterConfig,
+  FocalTweetAuthor,
+  InterceptionDecision,
+  InterceptionLogEntry,
+  ParodyDeclarationLabel,
+  ReplyRestrictionKind,
+  TimelineFeed,
+  TweetScene,
+} from './types';
+
+export const RESERVED_X_PATHS = new Set([
+  'home',
+  'explore',
+  'trends',
+  'notifications',
+  'messages',
+  'bookmarks',
+  'settings',
+  'search',
+  'i',
+  'compose',
+  'intent',
+  'tos',
+  'privacy',
+  'jobs',
+  'lists',
+  'communities',
+  'grok',
+]);
+
+/**
+ * Determines the TweetScene from a GraphQL request URL and current page pathname.
+ */
+export function detectSceneFromUrl(
+  graphqlUrl: string,
+  pagePathname = '/'
+): TweetScene {
+  const pathPart = graphqlUrl.split(/[?#]/, 1)[0] ?? graphqlUrl;
+  if (
+    /(?:^|\/)(?:NotificationsTimeline|NotificationsAll|NotificationsMentions)\/?$/i.test(
+      pathPart
+    ) ||
+    /^\/(?:i\/)?notifications(?:\/|$)/i.test(pagePathname)
+  ) {
+    return 'notifications';
+  }
+  if (
+    /(?:^|\/)(?:Bookmarks|BookmarkFolderTimeline|BookmarkSearchTimeline)\/?$/i.test(
+      pathPart
+    ) ||
+    /^\/(?:i\/)?bookmarks(?:\/|$)/i.test(pagePathname)
+  ) {
+    return 'bookmarks';
+  }
+  if (
+    /SearchTimeline|TweetQuotes/i.test(pathPart) ||
+    pagePathname.startsWith('/search') ||
+    /\/status\/\d+\/quotes(?:\/|$)/i.test(pagePathname)
+  ) {
+    return 'search';
+  }
+  if (/TweetDetail/i.test(pathPart) || /\/status\/\d+/.test(pagePathname)) {
+    return 'reply';
+  }
+  const profileHandle = pagePathname
+    .match(
+      /^\/([a-zA-Z0-9_]{1,15})(?:\/(?:with_replies|media|highlights|likes|articles))?\/?$/
+    )?.[1]
+    ?.toLowerCase();
+  if (profileHandle && !RESERVED_X_PATHS.has(profileHandle)) {
+    return 'profile';
+  }
+  if (/UserTweets|UserMedia|UserArticles/i.test(pathPart)) {
+    return 'profile';
+  }
+  return 'timeline';
+}
+
+/**
+ * Distinguishes Home "Following" (`HomeLatestTimeline`), "For You" (`HomeTimeline`),
+ * X Lists (`ListLatestTweetsTimeline`, `/i/lists/*`), X Communities (`CommunityTweetsTimeline`,
+ * `/i/communities/*`), and Explore/Trends (`ExplorePage`, `/explore*`) feeds.
+ * Always tests `/HomeLatestTimeline/i` before `/HomeTimeline/i`.
+ */
+export function detectTimelineFeedFromUrl(
+  graphqlUrl: string,
+  pagePathname = '/'
+): TimelineFeed | undefined {
+  const pathPart = graphqlUrl.split(/[?#]/, 1)[0] ?? graphqlUrl;
+  if (/HomeLatestTimeline/i.test(pathPart)) {
+    return 'following';
+  }
+  if (/HomeTimeline/i.test(pathPart)) {
+    return 'for_you';
+  }
+  if (
+    /List(?:Latest|Ranked)?(?:Tweets)?Timeline/i.test(pathPart) ||
+    /^\/i\/lists(?:\/|$)/i.test(pagePathname)
+  ) {
+    return 'lists';
+  }
+  if (
+    /Communit(?:y|ies)(?:Tweets|Ranked|FetchOne|Main)?Timeline/i.test(
+      pathPart
+    ) ||
+    /^\/i\/communities(?:\/|$)/i.test(pagePathname)
+  ) {
+    return 'communities';
+  }
+  if (
+    /(?:ExplorePage|ExploreSidebar|GenericTimelineById)/i.test(pathPart) ||
+    /^\/(?:i\/)?(?:explore|trends)(?:\/|$)/i.test(pagePathname)
+  ) {
+    return 'explore';
+  }
+  return undefined;
+}
+
+export function normalizeTweetLang(raw: unknown): string | undefined {
+  if (typeof raw !== 'string' || !raw.trim()) return undefined;
+  const lower = raw.trim().toLowerCase();
+  if (lower.startsWith('zh')) return 'zh';
+  if (lower === 'in') return 'id';
+  if (lower === 'iw') return 'he';
+  return lower.split('-')[0];
+}
+
+const TWITTER_SNOWFLAKE_EPOCH = 1288834974657n;
+const TWITTER_FOUNDING_MS = 1142908800000; // March 2006
+const TWITTER_SNOWFLAKE_START_MS = 1288834974657; // Nov 2010
+const TWITTER_USER_SNOWFLAKE_START_MS = 1455000000000; // Feb 2016
+
+/**
+ * Derives an X account's age in days strictly from its numeric `rest_id`
+ * (supports 2006–2016 sequential IDs and 2016+ 64-bit Snowflake IDs).
+ * Returns `null` when `restId` is outside valid X user ID ranges or in the future.
+ */
+export function deriveAccountAgeDaysFromRestId(
+  restId: string | undefined,
+  nowMs = Date.now()
+): number | null {
+  if (!restId || !/^\d+$/.test(restId)) return null;
+  try {
+    const idBig = BigInt(restId);
+    if (idBig >= 100_000_000_000_000n) {
+      const snowMs = Number((idBig >> 22n) + TWITTER_SNOWFLAKE_EPOCH);
+      if (snowMs > TWITTER_SNOWFLAKE_START_MS && snowMs <= nowMs + 60_000) {
+        return Math.max(0.2, (nowMs - Math.min(snowMs, nowMs)) / 86400_000);
+      }
+      return null;
+    }
+    if (idBig > 250_000_000n && idBig <= 5_000_000_000n) {
+      const ratio = Number(idBig - 250_000_000n) / 4_750_000_000;
+      const estMs =
+        TWITTER_SNOWFLAKE_START_MS +
+        ratio * (TWITTER_USER_SNOWFLAKE_START_MS - TWITTER_SNOWFLAKE_START_MS);
+      return estMs <= nowMs ? Math.max(0.2, (nowMs - estMs) / 86400_000) : null;
+    }
+    if (idBig > 0n && idBig <= 250_000_000n) {
+      const ratio = Number(idBig) / 250_000_000;
+      const estMs =
+        TWITTER_FOUNDING_MS +
+        ratio * (TWITTER_SNOWFLAKE_START_MS - TWITTER_FOUNDING_MS);
+      return estMs <= nowMs ? Math.max(0.2, (nowMs - estMs) / 86400_000) : null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export function computeAccountAgeDays(
+  createdAtStr: string | undefined,
+  nowMs = Date.now(),
+  createdAtMs?: number,
+  restId?: string
+): number {
+  if (
+    typeof createdAtMs === 'number' &&
+    !Number.isNaN(createdAtMs) &&
+    createdAtMs > 1100000000000 &&
+    createdAtMs <= nowMs
+  ) {
+    return Math.max(0.2, (nowMs - createdAtMs) / 86400_000);
+  }
+
+  if (createdAtStr) {
+    const parsed = Date.parse(createdAtStr);
+    if (!Number.isNaN(parsed) && parsed <= nowMs) {
+      return Math.max(0.2, (nowMs - parsed) / 86400_000);
+    }
+  }
+
+  return deriveAccountAgeDaysFromRestId(restId, nowMs) ?? 365;
+}
+
+/**
+ * Merges two ExtractedAuthor snapshots for the same user so a partial stub never overwrites rich metrics.
+ */
+export function mergeAuthors(
+  existing: ExtractedAuthor,
+  incoming: ExtractedAuthor
+): ExtractedAuthor {
+  const statusesCount =
+    incoming.statusesCount > 0
+      ? incoming.statusesCount
+      : existing.statusesCount;
+  const createdAt = incoming.createdAt || existing.createdAt;
+  const accountAgeDays =
+    incoming.createdAt || existing.accountAgeDays === 365
+      ? incoming.accountAgeDays
+      : existing.accountAgeDays;
+  const dailyTweetRate = statusesCount / Math.max(1, accountAgeDays);
+
+  return {
+    restId: incoming.restId || existing.restId,
+    screenName: incoming.screenName || existing.screenName,
+    name: incoming.name || existing.name,
+    bio: incoming.bio || existing.bio,
+    bioUrls:
+      Array.isArray(incoming.bioUrls) && incoming.bioUrls.length > 0
+        ? incoming.bioUrls
+        : Array.isArray(existing.bioUrls)
+          ? existing.bioUrls
+          : [],
+    createdAt,
+    accountAgeDays,
+    statusesCount,
+    dailyTweetRate,
+    followersCount:
+      incoming.followersCount > 0
+        ? incoming.followersCount
+        : existing.followersCount,
+    friendsCount:
+      incoming.friendsCount > 0 ? incoming.friendsCount : existing.friendsCount,
+    followRatio:
+      incoming.followersCount > 0 || incoming.friendsCount > 0
+        ? incoming.followRatio
+        : existing.followRatio,
+    mediaCount:
+      incoming.mediaCount > 0 ? incoming.mediaCount : existing.mediaCount,
+    favouritesCount:
+      incoming.favouritesCount > 0
+        ? incoming.favouritesCount
+        : existing.favouritesCount,
+    ...(incoming.listedCount && incoming.listedCount > 0
+      ? { listedCount: incoming.listedCount }
+      : existing.listedCount && existing.listedCount > 0
+        ? { listedCount: existing.listedCount }
+        : {}),
+    isBlueVerified: incoming.isBlueVerified || existing.isBlueVerified,
+    following: incoming.following || existing.following,
+    followedBy: Boolean(incoming.followedBy || existing.followedBy),
+    ...(incoming.verifiedType || existing.verifiedType
+      ? { verifiedType: incoming.verifiedType || existing.verifiedType }
+      : {}),
+    ...(incoming.affiliatedLabel || existing.affiliatedLabel
+      ? { affiliatedLabel: incoming.affiliatedLabel || existing.affiliatedLabel }
+      : {}),
+    ...(incoming.parodyLabel || existing.parodyLabel
+      ? { parodyLabel: incoming.parodyLabel || existing.parodyLabel }
+      : {}),
+    ...(incoming.professionalCategory || existing.professionalCategory
+      ? {
+          professionalCategory:
+            incoming.professionalCategory || existing.professionalCategory,
+        }
+      : {}),
+    defaultProfileImage:
+      incoming.defaultProfileImage || existing.defaultProfileImage,
+    avatarUrl: incoming.avatarUrl || existing.avatarUrl,
+    ...(incoming.avatarDhash || existing.avatarDhash
+      ? { avatarDhash: incoming.avatarDhash || existing.avatarDhash }
+      : {}),
+  };
+}
+
+/**
+ * Unwraps X's `TweetWithVisibilityResults` or nested tweet result wrappers.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function unwrapTweetResult(rawResult: any): any {
+  if (!rawResult || typeof rawResult !== 'object') return null;
+  if (
+    rawResult.__typename === 'TweetWithVisibilityResults' &&
+    rawResult.tweet
+  ) {
+    return rawResult.tweet;
+  }
+  if (
+    rawResult.__typename === 'TweetTombstone' ||
+    rawResult.__typename === 'TweetUnavailable'
+  ) {
+    return null;
+  }
+  return rawResult;
+}
+
+function toNonNegativeFiniteCount(raw: unknown): number {
+  const n = Number(raw ?? 0);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+
+/**
+ * Extracts normalized ExtractedAuthor from an X GraphQL user result object
+ * (supports both X 2026 schema `tweet_counts`/`relationship_counts`/`verification` and `legacy` schema).
+ */
+export function extractAuthorFromUserResult(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  rawUserResult: any
+): ExtractedAuthor | null {
+  if (!rawUserResult || typeof rawUserResult !== 'object') return null;
+  const userResult =
+    rawUserResult.__typename === 'UserResults' && rawUserResult.result
+      ? rawUserResult.result
+      : rawUserResult;
+
+  const legacy = userResult.legacy ?? {};
+  const core = userResult.core ?? {};
+  const tweetCounts = userResult.tweet_counts ?? {};
+  const relCounts = userResult.relationship_counts ?? {};
+
+  const restId = String(
+    userResult.rest_id ?? userResult.id_str ?? legacy.id_str ?? ''
+  );
+  const screenName = String(core.screen_name ?? legacy.screen_name ?? '');
+  if (!restId && !screenName) return null;
+
+  const name = String(core.name ?? legacy.name ?? screenName);
+  const bio = String(
+    userResult.profile_bio?.description ?? legacy.description ?? ''
+  );
+  const createdAt = String(core.created_at ?? legacy.created_at ?? '');
+  const createdAtMs =
+    typeof core.created_at_ms === 'number'
+      ? core.created_at_ms
+      : typeof userResult.created_at_ms === 'number'
+        ? userResult.created_at_ms
+        : undefined;
+
+  const accountAgeDays = computeAccountAgeDays(
+    createdAt,
+    Date.now(),
+    createdAtMs,
+    restId
+  );
+
+  const statusesCount = toNonNegativeFiniteCount(
+    tweetCounts.tweets ?? legacy.statuses_count ?? 0
+  );
+  const dailyTweetRate = statusesCount / Math.max(1, accountAgeDays);
+  const followersCount = toNonNegativeFiniteCount(
+    relCounts.followers ?? legacy.followers_count ?? 0
+  );
+  const friendsCount = toNonNegativeFiniteCount(
+    relCounts.following ?? legacy.friends_count ?? 0
+  );
+  const followRatio = friendsCount / Math.max(1, followersCount);
+  const mediaCount = toNonNegativeFiniteCount(
+    tweetCounts.media_tweets ?? legacy.media_count ?? 0
+  );
+  const favouritesCount = toNonNegativeFiniteCount(
+    userResult.action_counts?.favorites_count ?? legacy.favourites_count ?? 0
+  );
+  const listedCount = toNonNegativeFiniteCount(
+    relCounts.listed ??
+      userResult.action_counts?.listed_count ??
+      legacy.listed_count ??
+      0
+  );
+
+  const isBlueVerified = Boolean(
+    userResult.verification?.is_blue_verified ??
+      userResult.is_blue_verified ??
+      legacy.verified ??
+      false
+  );
+  const following = Boolean(
+    userResult.relationship_perspectives?.following ?? legacy.following ?? false
+  );
+  const followedBy = Boolean(
+    userResult.relationship_perspectives?.followed_by ??
+      legacy.followed_by ??
+      false
+  );
+  const rawVerifiedType =
+    userResult.verification?.verified_type ??
+    userResult.verified_type ??
+    legacy.verified_type;
+  const verifiedType =
+    rawVerifiedType === 'Business' || rawVerifiedType === 'Government'
+      ? rawVerifiedType
+      : undefined;
+
+  const rawAffiliatedDesc =
+    userResult.affiliates_highlighted_label?.label?.description ??
+    legacy.affiliates_highlighted_label?.label?.description;
+  const affiliatedLabel =
+    typeof rawAffiliatedDesc === 'string' && rawAffiliatedDesc.trim()
+      ? rawAffiliatedDesc.trim().slice(0, 80)
+      : undefined;
+
+  const rawParody =
+    userResult.parody_commentary_fan_label ??
+    userResult.profile_label?.parody_commentary_fan_label ??
+    legacy.parody_commentary_fan_label;
+  const parodyLabel: ParodyDeclarationLabel | undefined =
+    rawParody === 'Parody' ||
+    rawParody === 'Commentary' ||
+    rawParody === 'Fan'
+      ? rawParody
+      : undefined;
+
+  const rawProfCat = userResult.professional?.category?.[0]?.name;
+  const professionalCategory =
+    typeof rawProfCat === 'string' && rawProfCat.trim()
+      ? rawProfCat.trim().slice(0, 60)
+      : undefined;
+
+  const avatarUrl =
+    userResult.avatar?.image_url ?? legacy.profile_image_url_https ?? undefined;
+  const defaultProfileImage = Boolean(
+    legacy.default_profile_image ??
+      (typeof avatarUrl === 'string' && avatarUrl.includes('default_profile'))
+  );
+
+  const bioUrls: string[] = [];
+  const urlSources = [
+    userResult.profile_bio?.entities?.description?.urls,
+    userResult.profile_bio?.entities?.url?.urls,
+    legacy.entities?.description?.urls,
+    legacy.entities?.url?.urls,
+  ];
+  for (const list of urlSources) {
+    if (Array.isArray(list)) {
+      for (const u of list) {
+        for (const rawUrl of [u?.expanded_url, u?.unwound_url]) {
+          if (typeof rawUrl === 'string') {
+            const trimmed = rawUrl.trim();
+            if (trimmed && !bioUrls.includes(trimmed)) {
+              bioUrls.push(trimmed);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return {
+    restId,
+    screenName,
+    name,
+    bio,
+    bioUrls,
+    createdAt:
+      createdAt || (createdAtMs ? new Date(createdAtMs).toISOString() : ''),
+    accountAgeDays,
+    statusesCount,
+    dailyTweetRate,
+    followersCount,
+    friendsCount,
+    followRatio,
+    mediaCount,
+    favouritesCount,
+    ...(listedCount > 0 ? { listedCount } : {}),
+    isBlueVerified,
+    following,
+    followedBy,
+    ...(verifiedType ? { verifiedType } : {}),
+    ...(affiliatedLabel ? { affiliatedLabel } : {}),
+    ...(parodyLabel ? { parodyLabel } : {}),
+    ...(professionalCategory ? { professionalCategory } : {}),
+    defaultProfileImage,
+    avatarUrl,
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function countTweetTags(rawTweet: any, fallbackText: string): {
+  hashtags: number;
+  cashtags: number;
+} {
+  if (!rawTweet || typeof rawTweet !== 'object') {
+    return { hashtags: 0, cashtags: 0 };
+  }
+  const legacy = rawTweet.legacy ?? {};
+  const details = rawTweet.details ?? {};
+  const hashtagEntities = details.hashtag_entities ?? legacy.entities?.hashtags;
+  const hashtags = Array.isArray(hashtagEntities)
+    ? hashtagEntities.length
+    : (fallbackText.match(/#[\p{L}\p{N}_]+/gu) ?? []).length;
+
+  const cashtagEntities =
+    details.cashtag_entities ??
+    rawTweet.cashtag_attachments ??
+    legacy.entities?.symbols;
+  const cashtags = Array.isArray(cashtagEntities)
+    ? cashtagEntities.length
+    : (fallbackText.match(/\$[A-Za-z]{2,10}\b/g) ?? []).length;
+
+  return { hashtags, cashtags };
+}
+
+const CARD_URL_KEYS = new Set([
+  'card_url',
+  'cta_url',
+  'dest_url',
+  'website_url',
+  'website_dest_url',
+  'vanity_url',
+  'domain',
+]);
+
+const CARD_TEXT_KEYS = new Set(['title', 'description', 'summary']);
+
+const IGNORED_CARD_HOSTS = new Set([
+  't.co',
+  'x.com',
+  'www.x.com',
+  'twitter.com',
+  'www.twitter.com',
+]);
+
+function normalizeCardUrlValue(rawVal: unknown, isBareDomainKey = false): string | null {
+  if (typeof rawVal !== 'string') return null;
+  const trimmed = rawVal.trim();
+  if (!trimmed || trimmed.length > 2048) return null;
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      const host = parsed.hostname.toLowerCase();
+      if (IGNORED_CARD_HOSTS.has(host)) return null;
+      return trimmed;
+    } catch {
+      return null;
+    }
+  }
+  if (isBareDomainKey) {
+    const candidateDomain = normalizeDomainRule(trimmed);
+    if (
+      candidateDomain &&
+      !IGNORED_CARD_HOSTS.has(candidateDomain) &&
+      isValidDomainRule(candidateDomain)
+    ) {
+      return `https://${candidateDomain}`;
+    }
+  }
+  return null;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function extractCardMetadata(...rawTweets: any[]): {
+  urls: string[];
+  cardText?: string;
+} {
+  const urls: string[] = [];
+  const seenUrls = new Set<string>();
+  const textParts: string[] = [];
+  const seenTexts = new Set<string>();
+  let totalTextLen = 0;
+
+  const pushUrl = (raw: unknown, isBareDomain = false) => {
+    const normalized = normalizeCardUrlValue(raw, isBareDomain);
+    if (normalized && !seenUrls.has(normalized)) {
+      seenUrls.add(normalized);
+      urls.push(normalized);
+    }
+  };
+
+  const pushText = (raw: unknown) => {
+    if (typeof raw !== 'string' || totalTextLen >= 1000) return;
+    const trimmed = raw.trim();
+    if (!trimmed || /^https?:\/\/t\.co\//i.test(trimmed)) return;
+    const capped =
+      totalTextLen + trimmed.length > 1000
+        ? trimmed.slice(0, 1000 - totalTextLen)
+        : trimmed;
+    if (!seenTexts.has(capped)) {
+      seenTexts.add(capped);
+      textParts.push(capped);
+      totalTextLen += capped.length;
+    }
+  };
+
+  for (const rt of rawTweets) {
+    if (!rt || typeof rt !== 'object') continue;
+    // Extract X Native Longform Article metadata (title + preview_text)
+    const articleRes =
+      rt.article?.article_results?.result ?? rt.article?.result;
+    if (articleRes && typeof articleRes === 'object') {
+      pushText(articleRes.title);
+      pushText(articleRes.preview_text ?? articleRes.summary);
+    }
+
+    const card = rt.card;
+    if (!card || typeof card !== 'object') continue;
+    const cardRoot =
+      card.legacy && typeof card.legacy === 'object' ? card.legacy : card;
+    pushUrl(cardRoot.url);
+    pushUrl(card.url);
+
+    const bindings = cardRoot.binding_values ?? card.binding_values;
+    const entries: Array<[string, unknown]> = [];
+    if (Array.isArray(bindings)) {
+      for (const item of bindings) {
+        if (item && typeof item === 'object' && typeof item.key === 'string') {
+          const val =
+            item.value?.string_value ??
+            item.string_value ??
+            (typeof item.value === 'string' ? item.value : undefined);
+          entries.push([item.key, val]);
+        }
+      }
+    } else if (bindings && typeof bindings === 'object') {
+      for (const key of Object.keys(bindings)) {
+        const rawEntry = bindings[key];
+        const val =
+          typeof rawEntry === 'string'
+            ? rawEntry
+            : rawEntry?.string_value ?? rawEntry?.value?.string_value;
+        entries.push([key, val]);
+      }
+    }
+
+    for (const [key, val] of entries) {
+      const lowerKey = key.toLowerCase();
+      if (CARD_URL_KEYS.has(lowerKey)) {
+        pushUrl(
+          val,
+          lowerKey === 'vanity_url' || lowerKey === 'domain'
+        );
+      } else if (CARD_TEXT_KEYS.has(lowerKey)) {
+        pushText(val);
+      } else if (
+        lowerKey === 'unified_card' &&
+        typeof val === 'string' &&
+        val.length > 2 &&
+        val.length <= 32768
+      ) {
+        try {
+          const uc = JSON.parse(val);
+          if (uc?.destination_objects && typeof uc.destination_objects === 'object') {
+            for (const dest of Object.values(uc.destination_objects) as Array<
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              Record<string, any>
+            >) {
+              const urlData = dest?.data?.url_data;
+              if (urlData && typeof urlData === 'object') {
+                pushUrl(urlData.url);
+                pushUrl(urlData.vanity_url, true);
+              }
+            }
+          }
+          if (uc?.component_objects && typeof uc.component_objects === 'object') {
+            for (const comp of Object.values(uc.component_objects) as Array<
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              Record<string, any>
+            >) {
+              const d = comp?.data;
+              if (d && typeof d === 'object') {
+                pushText(d.title);
+                pushText(d.subtitle);
+                pushText(d.detail);
+              }
+            }
+          }
+        } catch {
+          // Ignore malformed unified_card JSON
+        }
+      }
+    }
+  }
+
+  return {
+    urls,
+    ...(textParts.length > 0 ? { cardText: textParts.join(' · ') } : {}),
+  };
+}
+
+function mergeUniqueStrings(primary: string[], extra: string[]): string[] {
+  if (extra.length === 0) return primary;
+  if (primary.length === 0) return extra;
+  const seen = new Set(primary);
+  const out = [...primary];
+  for (const item of extra) {
+    if (!seen.has(item)) {
+      seen.add(item);
+      out.push(item);
+    }
+  }
+  return out;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function extractExpandedUrls(...rawTweets: any[]): string[] {
+  const urls: string[] = [];
+  const seen = new Set<string>();
+  for (const rt of rawTweets) {
+    if (!rt || typeof rt !== 'object') continue;
+    const rawUrlLists = [
+      rt.url_entities,
+      rt.details?.url_entities,
+      rt.legacy?.entities?.urls,
+      rt.note_tweet?.note_tweet_results?.result?.entity_set?.urls,
+    ];
+    for (const list of rawUrlLists) {
+      if (!Array.isArray(list)) continue;
+      for (const u of list) {
+        for (const rawUrl of [u?.expanded_url, u?.unwound_url]) {
+          if (typeof rawUrl === 'string') {
+            const trimmed = rawUrl.trim();
+            if (trimmed && !seen.has(trimmed)) {
+              seen.add(trimmed);
+              urls.push(trimmed);
+            }
+          }
+        }
+      }
+    }
+  }
+  return urls;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function extractRawTweetTimestampMs(rawTweet: any): number | undefined {
+  if (!rawTweet || typeof rawTweet !== 'object') return undefined;
+  const legacy = rawTweet.legacy ?? {};
+  const details = rawTweet.details ?? {};
+  const id = String(rawTweet.rest_id ?? legacy.id_str ?? '');
+  const rawMs =
+    typeof details.created_at_ms === 'number'
+      ? details.created_at_ms
+      : typeof rawTweet.created_at_ms === 'number'
+        ? rawTweet.created_at_ms
+        : typeof legacy.created_at_ms === 'number'
+          ? legacy.created_at_ms
+          : undefined;
+  const rawStr =
+    typeof details.created_at === 'string'
+      ? details.created_at
+      : typeof legacy.created_at === 'string'
+        ? legacy.created_at
+        : typeof rawTweet.created_at === 'string'
+          ? rawTweet.created_at
+          : undefined;
+  return deriveTweetTimestampMs(id || undefined, rawStr, rawMs);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function extractEditCount(rawTweet: any): number | undefined {
+  if (!rawTweet || typeof rawTweet !== 'object') return undefined;
+  const ec =
+    rawTweet.edit_control?.edit_control_initial ?? rawTweet.edit_control;
+  const ids = ec?.edit_tweet_ids;
+  if (Array.isArray(ids) && ids.length > 1) {
+    return ids.length - 1;
+  }
+  return undefined;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function extractReplyRestriction(rawTweet: any): ReplyRestrictionKind | undefined {
+  if (!rawTweet || typeof rawTweet !== 'object') return undefined;
+  const cc =
+    rawTweet.conversation_control ??
+    rawTweet.legacy?.conversation_control ??
+    rawTweet.details?.conversation_control;
+  if (!cc || typeof cc !== 'object') return undefined;
+  const rawPolicy = String(cc.policy ?? cc.mode ?? '').toLowerCase();
+  if (!rawPolicy || rawPolicy === 'all' || rawPolicy === 'everyone') {
+    return undefined;
+  }
+  if (rawPolicy.includes('invitation') || rawPolicy.includes('mention')) {
+    return 'mentioned';
+  }
+  if (rawPolicy.includes('subscriber')) {
+    return 'subscribers';
+  }
+  if (rawPolicy.includes('verified')) {
+    return 'verified';
+  }
+  // Note: X API historically calls "People @author follows" policy "Community"
+  if (rawPolicy === 'community' || rawPolicy.includes('follow')) {
+    return 'following';
+  }
+  return 'following';
+}
+
+/**
+ * Extracts normalized ExtractedTweet from an X GraphQL timeline itemContent object
+ * (supports both 2026 `details`/`counts`/`content` schema and `legacy` schema).
+ */
+export function extractTweetFromItemContent(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  itemContent: any,
+  scene: TweetScene,
+  focalTweetId?: string,
+  focalAuthor?: FocalTweetAuthor,
+  timelineFeed?: TimelineFeed,
+  allowFocalReadOnly = false
+): ExtractedTweet | null {
+  if (!itemContent || typeof itemContent !== 'object') return null;
+
+  const rawTweet = unwrapTweetResult(itemContent.tweet_results?.result);
+  if (!rawTweet) return null;
+
+  const legacy = rawTweet.legacy ?? {};
+  const details = rawTweet.details ?? {};
+  const counts = rawTweet.counts ?? {};
+
+  const tweetId = String(rawTweet.rest_id ?? legacy.id_str ?? '');
+  if (!tweetId) return null;
+
+  const isFocal = Boolean(focalTweetId && tweetId === focalTweetId);
+  // Never filter the main focal tweet that the user clicked on in TweetDetail!
+  if (isFocal && !allowFocalReadOnly) {
+    return null;
+  }
+
+  const userResult =
+    rawTweet.core?.user_results?.result ?? rawTweet.core?.user_result?.result;
+  const author = extractAuthorFromUserResult(userResult);
+  if (!author) return null;
+
+  // Tweet creation timestamp strictly from tweet-level fields (never rawTweet.core, which holds user registration metadata)
+  const rawTweetCreatedAtMs =
+    typeof details.created_at_ms === 'number'
+      ? details.created_at_ms
+      : typeof rawTweet.created_at_ms === 'number'
+        ? rawTweet.created_at_ms
+        : typeof legacy.created_at_ms === 'number'
+          ? legacy.created_at_ms
+          : undefined;
+  const rawTweetCreatedAtStr =
+    typeof details.created_at === 'string'
+      ? details.created_at
+      : typeof legacy.created_at === 'string'
+        ? legacy.created_at
+        : typeof rawTweet.created_at === 'string'
+          ? rawTweet.created_at
+          : undefined;
+  const createdAtMs = deriveTweetTimestampMs(
+    tweetId,
+    rawTweetCreatedAtStr,
+    rawTweetCreatedAtMs
+  );
+
+  // Full text (handles NoteTweet, 2026 details.full_text, and legacy.full_text)
+  const noteTweetText = rawTweet.note_tweet?.note_tweet_results?.result?.text;
+  const text = String(
+    noteTweetText ?? details.full_text ?? legacy.full_text ?? legacy.text ?? ''
+  );
+
+  // Unwrap Retweet before Quote so Retweet-of-Quote also captures quotedRaw
+  const retweetedRaw = unwrapTweetResult(
+    legacy.retweeted_status_result?.result ??
+      rawTweet.retweeted_status_result?.result
+  );
+  const quotedRaw = unwrapTweetResult(
+    rawTweet.quoted_status_result?.result ??
+      rawTweet.quoted_tweet_results?.result ??
+      retweetedRaw?.quoted_status_result?.result ??
+      retweetedRaw?.quoted_tweet_results?.result
+  );
+  const quotedAuthor = quotedRaw
+    ? (extractAuthorFromUserResult(
+        quotedRaw.core?.user_results?.result ??
+          quotedRaw.core?.user_result?.result
+      ) ?? undefined)
+    : undefined;
+  const retweetedAuthor = retweetedRaw
+    ? (extractAuthorFromUserResult(
+        retweetedRaw.core?.user_results?.result ??
+          retweetedRaw.core?.user_result?.result
+      ) ?? undefined)
+    : undefined;
+
+  const rawQuotedText =
+    quotedRaw?.note_tweet?.note_tweet_results?.result?.text ??
+    quotedRaw?.details?.full_text ??
+    quotedRaw?.legacy?.full_text ??
+    quotedRaw?.legacy?.text;
+  const quotedText =
+    rawQuotedText !== undefined &&
+    rawQuotedText !== null &&
+    String(rawQuotedText).length > 0
+      ? String(rawQuotedText)
+      : undefined;
+
+  const rawRetweetedText =
+    retweetedRaw?.note_tweet?.note_tweet_results?.result?.text ??
+    retweetedRaw?.details?.full_text ??
+    retweetedRaw?.legacy?.full_text ??
+    retweetedRaw?.legacy?.text;
+  const retweetedText = retweetedRaw
+    ? rawRetweetedText !== undefined && rawRetweetedText !== null
+      ? String(rawRetweetedText)
+      : ''
+    : undefined;
+
+  // On a pure Retweet, outer rawTweet only echoes retweetedRaw's entities (sometimes with
+  // trailing-slash normalization differences), so keep all RT URLs strictly under retweetedUrls.
+  const rtCard = retweetedRaw
+    ? extractCardMetadata(retweetedRaw, rawTweet)
+    : { urls: [] as string[] };
+  const primaryCard = retweetedRaw
+    ? { urls: [] as string[] }
+    : extractCardMetadata(rawTweet);
+  const quotedCard = quotedRaw
+    ? extractCardMetadata(quotedRaw)
+    : { urls: [] as string[] };
+
+  const rtUrls = retweetedRaw
+    ? mergeUniqueStrings(extractExpandedUrls(retweetedRaw, rawTweet), rtCard.urls)
+    : [];
+  const urls = retweetedRaw
+    ? []
+    : mergeUniqueStrings(extractExpandedUrls(rawTweet), primaryCard.urls);
+  const quotedUrls = quotedRaw
+    ? mergeUniqueStrings(extractExpandedUrls(quotedRaw), quotedCard.urls)
+    : [];
+
+  const outerTags = countTweetTags(rawTweet, text);
+  const rtTags = retweetedRaw
+    ? countTweetTags(retweetedRaw, retweetedText ?? '')
+    : { hashtags: 0, cashtags: 0 };
+  const hashtagCount = Math.max(outerTags.hashtags, rtTags.hashtags);
+  const cashtagCount = Math.max(outerTags.cashtags, rtTags.cashtags);
+
+  const mediaLists = [
+    rawTweet.media_entities,
+    details.media_entities,
+    legacy.extended_entities?.media,
+    legacy.entities?.media,
+  ];
+  const hasMedia = mediaLists.some((m) => Array.isArray(m) && m.length > 0);
+  const altParts: string[] = [];
+  const seenAlts = new Set<string>();
+  let altTotalLen = 0;
+  for (const mList of mediaLists) {
+    if (!Array.isArray(mList)) continue;
+    for (const item of mList) {
+      const rawAlt = item?.ext_alt_text ?? item?.alt_text;
+      if (typeof rawAlt !== 'string' || altTotalLen >= 1000) continue;
+      const trimmedAlt = rawAlt.trim();
+      if (!trimmedAlt || seenAlts.has(trimmedAlt)) continue;
+      const capped =
+        altTotalLen + trimmedAlt.length > 1000
+          ? trimmedAlt.slice(0, 1000 - altTotalLen)
+          : trimmedAlt;
+      seenAlts.add(trimmedAlt);
+      altParts.push(capped);
+      altTotalLen += capped.length;
+    }
+  }
+  const mediaAltText = altParts.length > 0 ? altParts.join(' · ') : undefined;
+
+  const lang = normalizeTweetLang(
+    details.lang ??
+      rawTweet.lang ??
+      legacy.lang ??
+      retweetedRaw?.details?.lang ??
+      retweetedRaw?.legacy?.lang
+  );
+
+  const isPromoted = Boolean(
+    itemContent.promotedMetadata ||
+      itemContent.promoted_metadata ||
+      itemContent.TweetPromotedMetadata
+  );
+
+  const inReplyToTweetId =
+    details.in_reply_to_status_id_str ??
+    rawTweet.in_reply_to_status_id_str ??
+    legacy.in_reply_to_status_id_str;
+  const inReplyToUserId =
+    details.in_reply_to_user_id_str ??
+    rawTweet.in_reply_to_user_id_str ??
+    legacy.in_reply_to_user_id_str;
+  const isReply = Boolean(
+    !isFocal && (inReplyToTweetId || scene === 'reply')
+  );
+
+  let resolvedFocal = focalAuthor;
+  if (
+    !resolvedFocal &&
+    focalTweetId &&
+    inReplyToTweetId &&
+    String(inReplyToTweetId) === focalTweetId &&
+    inReplyToUserId
+  ) {
+    resolvedFocal = {
+      restId: String(inReplyToUserId),
+      screenName: '',
+      name: '',
+      followersCount: 0,
+    };
+  }
+
+  const replyCount = toNonNegativeFiniteCount(
+    counts.reply_count ?? legacy.reply_count ?? 0
+  );
+  const favoriteCount = toNonNegativeFiniteCount(
+    counts.favorite_count ?? legacy.favorite_count ?? 0
+  );
+  const viewCount = toNonNegativeFiniteCount(rawTweet.views?.count ?? 0);
+  const retweetCount = toNonNegativeFiniteCount(
+    counts.retweet_count ?? legacy.retweet_count ?? 0
+  );
+  const bookmarkCount = toNonNegativeFiniteCount(
+    counts.bookmark_count ?? legacy.bookmark_count ?? 0
+  );
+  const quoteCount = toNonNegativeFiniteCount(
+    counts.quote_count ?? legacy.quote_count ?? 0
+  );
+
+  const retweetedCreatedAtMs = retweetedRaw
+    ? extractRawTweetTimestampMs(retweetedRaw)
+    : undefined;
+  const rtCounts = retweetedRaw?.counts ?? {};
+  const rtLegacy = retweetedRaw?.legacy ?? {};
+  const retweetedViewCount = retweetedRaw
+    ? toNonNegativeFiniteCount(retweetedRaw.views?.count ?? 0)
+    : 0;
+  const retweetedFavoriteCount = retweetedRaw
+    ? toNonNegativeFiniteCount(
+        rtCounts.favorite_count ?? rtLegacy.favorite_count ?? 0
+      )
+    : 0;
+  const retweetedBookmarkCount = retweetedRaw
+    ? toNonNegativeFiniteCount(
+        rtCounts.bookmark_count ?? rtLegacy.bookmark_count ?? 0
+      )
+    : 0;
+  const retweetedQuoteCount = retweetedRaw
+    ? toNonNegativeFiniteCount(
+        rtCounts.quote_count ?? rtLegacy.quote_count ?? 0
+      )
+    : 0;
+  const retweetedReplyCount = retweetedRaw
+    ? toNonNegativeFiniteCount(
+        rtCounts.reply_count ?? rtLegacy.reply_count ?? 0
+      )
+    : 0;
+  const retweetedRetweetCount = retweetedRaw
+    ? toNonNegativeFiniteCount(
+        rtCounts.retweet_count ?? rtLegacy.retweet_count ?? 0
+      )
+    : 0;
+
+  const quotedCreatedAtMs = quotedRaw
+    ? extractRawTweetTimestampMs(quotedRaw)
+    : undefined;
+  const editCount = extractEditCount(retweetedRaw ?? rawTweet);
+  const replyRestriction = extractReplyRestriction(retweetedRaw ?? rawTweet);
+
+  return {
+    tweetId,
+    ...(createdAtMs !== undefined ? { createdAtMs } : {}),
+    text,
+    ...(primaryCard.cardText ? { cardText: primaryCard.cardText } : {}),
+    ...(mediaAltText ? { mediaAltText } : {}),
+    ...(retweetedText !== undefined ? { retweetedText } : {}),
+    ...(rtCard.cardText ? { retweetedCardText: rtCard.cardText } : {}),
+    ...(retweetedCreatedAtMs !== undefined ? { retweetedCreatedAtMs } : {}),
+    ...(retweetedViewCount > 0 ? { retweetedViewCount } : {}),
+    ...(retweetedFavoriteCount > 0 ? { retweetedFavoriteCount } : {}),
+    ...(retweetedBookmarkCount > 0 ? { retweetedBookmarkCount } : {}),
+    ...(retweetedQuoteCount > 0 ? { retweetedQuoteCount } : {}),
+    ...(retweetedReplyCount > 0 ? { retweetedReplyCount } : {}),
+    ...(retweetedRetweetCount > 0 ? { retweetedRetweetCount } : {}),
+    quotedText,
+    ...(quotedCard.cardText ? { quotedCardText: quotedCard.cardText } : {}),
+    ...(quotedCreatedAtMs !== undefined ? { quotedCreatedAtMs } : {}),
+    lang,
+    hasMedia,
+    urls,
+    ...(rtUrls.length > 0 ? { retweetedUrls: rtUrls } : {}),
+    ...(quotedUrls.length > 0 ? { quotedUrls } : {}),
+    hashtagCount,
+    cashtagCount,
+    isPromoted,
+    isReply,
+    ...(isFocal ? { isFocalTweet: true } : {}),
+    inReplyToTweetId: inReplyToTweetId ? String(inReplyToTweetId) : undefined,
+    ...(inReplyToUserId ? { inReplyToUserId: String(inReplyToUserId) } : {}),
+    ...(focalTweetId ? { focalTweetId } : {}),
+    replyCount,
+    favoriteCount,
+    viewCount,
+    ...(retweetCount > 0 ? { retweetCount } : {}),
+    ...(bookmarkCount > 0 ? { bookmarkCount } : {}),
+    ...(quoteCount > 0 ? { quoteCount } : {}),
+    ...(editCount !== undefined ? { editCount } : {}),
+    ...(replyRestriction ? { replyRestriction } : {}),
+    scene,
+    ...(timelineFeed ? { timelineFeed } : {}),
+    author,
+    retweetedAuthor,
+    quotedAuthor,
+    focalAuthor: resolvedFocal,
+  };
+}
+
+export interface GraphqlProcessResult {
+  modified: boolean;
+  interceptedLogs: InterceptionLogEntry[];
+  decisionsByTweetId: Record<
+    string,
+    {
+      decision: InterceptionDecision;
+      tweet: ExtractedTweet;
+    }
+  >;
+  authorsByScreenName: Record<
+    string,
+    {
+      author: ExtractedAuthor;
+      riskBadges: string[];
+    }
+  >;
+  focalTweet?: ExtractedTweet;
+  clutterStrippedCount?: number;
+  extractedTweetCount: number;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function locateFocalAuthor(node: any, focalTweetId: string, depth = 0): ExtractedAuthor | undefined {
+  if (!node || typeof node !== 'object' || depth > 14) return undefined;
+  const rawTweet = unwrapTweetResult(node.tweet_results?.result);
+  if (rawTweet) {
+    const id = String(rawTweet.rest_id ?? rawTweet.legacy?.id_str ?? '');
+    if (id === focalTweetId) {
+      const userRes =
+        rawTweet.core?.user_results?.result ??
+        rawTweet.core?.user_result?.result;
+      return extractAuthorFromUserResult(userRes) ?? undefined;
+    }
+  }
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = locateFocalAuthor(child, focalTweetId, depth + 1);
+      if (found) return found;
+    }
+    return undefined;
+  }
+  for (const key of Object.keys(node)) {
+    const found = locateFocalAuthor(node[key], focalTweetId, depth + 1);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/**
+ * Recursively traverses an X GraphQL / Relay response payload:
+ * - Extracts UserByScreenName / user_result_by_screen_name / timeline author metadata
+ * - Evaluates every tweet against FilterConfig
+ * - In `strip` mode, mutates `instructions` in-place to remove blocked tweets before React renders
+ * - In `collapse` or `badge_only` mode, keeps the entries and returns `decisionsByTweetId` for DOM rendering
+ */
+export function processGraphqlResponsePayload(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  payload: any,
+  graphqlUrl: string,
+  pagePathname: string,
+  config: FilterConfig,
+  crowdSnapshot?: CrowdBlockSnapshot | null,
+  windowTracker?: SlidingWindowTracker,
+  duplicateTracker?: ThreadDuplicateTracker,
+  options?: EvaluateTweetOptions
+): GraphqlProcessResult {
+  const result: GraphqlProcessResult = {
+    modified: false,
+    interceptedLogs: [],
+    decisionsByTweetId: {},
+    authorsByScreenName: {},
+    extractedTweetCount: 0,
+  };
+
+  if (!payload || typeof payload !== 'object') {
+    return result;
+  }
+
+  const scene = detectSceneFromUrl(graphqlUrl, pagePathname);
+  const timelineFeed =
+    scene === 'timeline'
+      ? detectTimelineFeedFromUrl(graphqlUrl, pagePathname)
+      : undefined;
+  const statusMatch = pagePathname.match(
+    /\/(?:([a-zA-Z0-9_]{1,15})\/)?status\/(\d+)/
+  );
+  const graphqlPathPart = graphqlUrl.split(/[?#]/, 1)[0] ?? graphqlUrl;
+  const urlFocalMatch = /TweetDetail/i.test(graphqlPathPart)
+    ? graphqlUrl
+        .replace(/%22/gi, '"')
+        .replace(/%3a/gi, ':')
+        .replace(/%20/g, ' ')
+        .match(/focalTweetId"[\s+]*:[\s+]*"(\d+)/i)
+    : null;
+  const focalTweetId =
+    scene === 'reply' ? (urlFocalMatch?.[1] ?? statusMatch?.[2]) : undefined;
+  const focalHandleFromPath =
+    focalTweetId && (!urlFocalMatch || statusMatch?.[2] === focalTweetId)
+      ? (statusMatch?.[1] ?? '')
+      : '';
+  const activeDuplicateTracker =
+    duplicateTracker ??
+    (scene === 'reply' ? new ThreadDuplicateTracker() : undefined);
+  const seenExtractedTweetIds = new Set<string>();
+  const viewerUid =
+    typeof options?.viewerUid === 'string' && options.viewerUid.length > 0
+      ? options.viewerUid
+      : undefined;
+
+  const recordAuthor = (author: ExtractedAuthor) => {
+    if (!author.screenName) return;
+    const key = author.screenName.toLowerCase();
+    const prev = Object.prototype.hasOwnProperty.call(
+      result.authorsByScreenName,
+      key
+    )
+      ? result.authorsByScreenName[key]?.author
+      : undefined;
+    const merged = prev ? mergeAuthors(prev, author) : author;
+    const profileEval = evaluateAuthorProfile(
+      merged,
+      config,
+      crowdSnapshot,
+      viewerUid,
+      options?.nowMs
+    );
+    Object.defineProperty(result.authorsByScreenName, key, {
+      value: {
+        author: merged,
+        riskBadges: profileEval.riskBadges,
+      },
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+  };
+
+  let focalAuthor: FocalTweetAuthor | undefined;
+  if (focalTweetId) {
+    const located = locateFocalAuthor(payload, focalTweetId);
+    if (located) {
+      recordAuthor(located);
+      focalAuthor = {
+        restId: located.restId,
+        screenName: located.screenName || focalHandleFromPath,
+        name: located.name,
+        followersCount: located.followersCount,
+      };
+      activeDuplicateTracker?.recordFocalAuthor(focalTweetId, focalAuthor);
+    } else {
+      focalAuthor = activeDuplicateTracker?.getFocalAuthor(focalTweetId);
+    }
+  }
+
+  // Check if this is a UserByScreenName / user_result_by_screen_name response
+  const topUserCandidates = [
+    payload?.data?.user?.result,
+    payload?.data?.user_result_by_screen_name?.result,
+    payload?.data?.user_results?.result,
+  ];
+  for (const candidate of topUserCandidates) {
+    if (candidate) {
+      const profileAuthor = extractAuthorFromUserResult(candidate);
+      if (profileAuthor && profileAuthor.screenName) {
+        recordAuthor(profileAuthor);
+      }
+    }
+  }
+
+  const normalizeConversationModuleId = (
+    rawId: unknown
+  ): string | undefined => {
+    if (typeof rawId !== 'string') return undefined;
+    const trimmed = rawId.trim();
+    if (!/^conversationthread-/i.test(trimmed)) return undefined;
+    const suffixMatch = /-(?:tweet|cursor)-/i.exec(trimmed);
+    return suffixMatch ? trimmed.slice(0, suffixMatch.index) : trimmed;
+  };
+
+  // Pass-1 helper: checks whether a conversationthread item is an outer, non-focal, non-promoted, non-RT reply by a trusted participant
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const isTrustedConversationItem = (itemContent: any): boolean => {
+    if (!itemContent || typeof itemContent !== 'object') return false;
+    const isPromoted = Boolean(
+      itemContent.promotedMetadata ||
+        itemContent.promoted_metadata ||
+        itemContent.TweetPromotedMetadata
+    );
+    if (isPromoted) return false;
+    const rawTweet = unwrapTweetResult(itemContent.tweet_results?.result);
+    if (!rawTweet) return false;
+    const rawId = String(rawTweet.rest_id ?? rawTweet.legacy?.id_str ?? '');
+    if (!rawId || (focalTweetId && rawId === focalTweetId)) return false;
+    if (
+      rawTweet.legacy?.retweeted_status_result?.result ||
+      rawTweet.retweeted_status_result?.result ||
+      /^\s*RT\s+@[a-zA-Z0-9_]{1,15}:/i.test(
+        String(
+          rawTweet.note_tweet?.note_tweet_results?.result?.text ??
+            rawTweet.details?.full_text ??
+            rawTweet.legacy?.full_text ??
+            rawTweet.legacy?.text ??
+            ''
+        )
+      )
+    ) {
+      return false;
+    }
+    const author = extractAuthorFromUserResult(
+      rawTweet.core?.user_results?.result ?? rawTweet.core?.user_result?.result
+    );
+    if (!author?.restId) return false;
+    if (viewerUid && author.restId === viewerUid) return true;
+    if (
+      config.whitelistUids &&
+      Object.prototype.hasOwnProperty.call(config.whitelistUids, author.restId)
+    ) {
+      return true;
+    }
+    if (
+      config.localBlocklistUids &&
+      Object.prototype.hasOwnProperty.call(
+        config.localBlocklistUids,
+        author.restId
+      )
+    ) {
+      return false;
+    }
+    if (focalAuthor?.restId && author.restId === focalAuthor.restId) {
+      return true;
+    }
+    if (config.exemptFollowing && author.following) return true;
+    return false;
+  };
+
+  // Helper to evaluate an itemContent and decide whether to strip it from the array
+  const handleItemContent = (
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    itemContent: any,
+    conversationTrusted = false
+  ): boolean => {
+    const tweet = extractTweetFromItemContent(
+      itemContent,
+      scene,
+      focalTweetId,
+      focalAuthor,
+      timelineFeed
+    );
+    if (!tweet) {
+      // Valid focal tweet inside instructions is intentionally skipped from filtering,
+      // but MUST still count as extracted so zero-reply TweetDetail pages do not
+      // false-trigger parse health alerts while broken instructions still report 0,
+      // and exposes read-only `result.focalTweet` for sub-header telemetry rendering.
+      if (focalTweetId) {
+        const focalReadOnly = extractTweetFromItemContent(
+          itemContent,
+          scene,
+          focalTweetId,
+          focalAuthor,
+          timelineFeed,
+          true
+        );
+        if (focalReadOnly) {
+          seenExtractedTweetIds.add(focalReadOnly.tweetId);
+          recordAuthor(focalReadOnly.author);
+          if (focalReadOnly.retweetedAuthor) {
+            recordAuthor(focalReadOnly.retweetedAuthor);
+          }
+          if (focalReadOnly.quotedAuthor) {
+            recordAuthor(focalReadOnly.quotedAuthor);
+          }
+          result.focalTweet = focalReadOnly;
+        }
+      }
+      return false;
+    }
+
+    if (
+      result.focalTweet?.createdAtMs !== undefined &&
+      tweet.focalCreatedAtMs === undefined
+    ) {
+      tweet.focalCreatedAtMs = result.focalTweet.createdAtMs;
+    }
+
+    if (conversationTrusted) {
+      tweet.conversationTrusted = true;
+    }
+
+    seenExtractedTweetIds.add(tweet.tweetId);
+
+    recordAuthor(tweet.author);
+    if (tweet.retweetedAuthor) {
+      recordAuthor(tweet.retweetedAuthor);
+    }
+    if (tweet.quotedAuthor) {
+      recordAuthor(tweet.quotedAuthor);
+    }
+
+    const decision = evaluateTweet(
+      tweet,
+      config,
+      crowdSnapshot,
+      windowTracker,
+      true,
+      activeDuplicateTracker,
+      options
+    );
+
+    Object.defineProperty(result.decisionsByTweetId, tweet.tweetId, {
+      value: { decision, tweet },
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+
+    if (decision.blocked && decision.ruleId && decision.reasonText) {
+      const hitUid = decision.evidence?.find(
+        (ev) => ev.key === 'hit_uid'
+      )?.value;
+      const secondaryHit = [tweet.retweetedAuthor, tweet.quotedAuthor].find(
+        (u) =>
+          u?.restId &&
+          u.restId !== tweet.author.restId &&
+          hitUid !== undefined &&
+          String(hitUid) === u.restId
+      );
+      const logAuthor = secondaryHit ?? tweet.author;
+      const snippetSource =
+        secondaryHit === tweet.quotedAuthor && tweet.quotedText
+          ? tweet.quotedText
+          : secondaryHit === tweet.retweetedAuthor && tweet.retweetedText
+            ? tweet.retweetedText
+            : secondaryHit && tweet.quotedText
+              ? tweet.quotedText
+              : tweet.text;
+
+      result.interceptedLogs.push({
+        id: `${tweet.tweetId}-${Date.now()}`,
+        tweetId: tweet.tweetId,
+        authorUid: logAuthor.restId,
+        authorScreenName: logAuthor.screenName,
+        authorName: logAuthor.name,
+        authorAvatar: logAuthor.avatarUrl,
+        authorFollowers: logAuthor.followersCount,
+        authorDailyRate: Math.round(logAuthor.dailyTweetRate * 10) / 10,
+        authorIsBlue: logAuthor.isBlueVerified,
+        ...(logAuthor.bio ? { authorBio: logAuthor.bio.slice(0, 200) } : {}),
+        ...(tweet.favoriteCount > 0
+          ? { favoriteCount: tweet.favoriteCount }
+          : {}),
+        ...(tweet.isReply ? { isReply: true } : {}),
+        tweetSnippet: snippetSource.slice(0, 140),
+        scene: tweet.scene,
+        ruleId: decision.ruleId,
+        reasonText: decision.reasonText,
+        timestamp: Date.now(),
+        evidence: decision.evidence,
+        ...(decision.impersonatedTarget
+          ? { impersonatedTarget: decision.impersonatedTarget }
+          : {}),
+        ...(decision.suspectedFalsePositive
+          ? { suspectedFalsePositive: true }
+          : {}),
+        ...(decision.suspectedSignals && decision.suspectedSignals.length > 0
+          ? { suspectedSignals: decision.suspectedSignals }
+          : {}),
+      });
+
+      if (decision.action === 'strip') {
+        return true; // Strip this entry from GraphQL JSON!
+      }
+    }
+
+    return false;
+  };
+
+  const feedCleaner =
+    config.enabled && config.rules.feedCleaner?.enabled
+      ? config.rules.feedCleaner
+      : undefined;
+  let clutterStrippedCount = 0;
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const recordStrippedClutterTweetSchema = (node: any) => {
+    const rawT = unwrapTweetResult(node?.tweet_results?.result);
+    const id = rawT ? String(rawT.rest_id ?? rawT.legacy?.id_str ?? '') : '';
+    if (id) {
+      const u = extractAuthorFromUserResult(
+        rawT.core?.user_results?.result ?? rawT.core?.user_result?.result
+      );
+      if (u) seenExtractedTweetIds.add(id);
+    }
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const shouldStripClutterEntry = (entry: any, inDiscoverMore: { active: boolean }): boolean => {
+    if (!feedCleaner || !entry || typeof entry !== 'object') return false;
+    const entryId = String(entry.entryId ?? '').trim();
+    const content = entry.content;
+    const itemContent = content?.itemContent ?? content?.content;
+    const component = String(
+      content?.clientEventInfo?.component ??
+        itemContent?.clientEventInfo?.component ??
+        ''
+    ).trim();
+
+    if (scene === 'reply' && feedCleaner.stripDiscoverMore) {
+      if (inDiscoverMore.active) {
+        recordStrippedClutterTweetSchema(itemContent);
+        if (Array.isArray(content?.items)) {
+          for (const sub of content.items) {
+            recordStrippedClutterTweetSchema(
+              sub?.item?.itemContent ?? sub?.item?.content
+            );
+          }
+        }
+        return true;
+      }
+
+      const labelText = String(
+        itemContent?.text ??
+          itemContent?.labelText ??
+          content?.header?.text ??
+          ''
+      ).trim();
+      const isDiscoverDivider =
+        (/^(?:label|separator|heading|cursor-showmorethreads-prompt)-/i.test(
+          entryId
+        ) ||
+          itemContent?.__typename === 'TimelineLabel' ||
+          itemContent?.itemType === 'TimelineLabel') &&
+        (/^(?:discover more|more tweets|more posts|发现更多|發掘更多|もっと見つける|더 찾아보기)$/i.test(
+          labelText
+        ) ||
+          /^(?:related_tweets|discover_more|urt_related_tweets|rux_context|tweet_detail_related)$/i.test(
+            component
+          ));
+
+      if (isDiscoverDivider) {
+        inDiscoverMore.active = true;
+        return true;
+      }
+
+      if (
+        /^(?:tweetdetailrelatedtweets|relatedtweets|discover-more|discovermore|relevanceprompt)(?:[-_:]|$)/i.test(
+          entryId
+        ) ||
+        /^(?:related_tweets|discover_more|urt_related_tweets|rux_context|tweet_detail_related|suggest_ranked_organic_tweet|suggest_sc_organic_tweet)$/i.test(
+          component
+        )
+      ) {
+        recordStrippedClutterTweetSchema(itemContent);
+        if (Array.isArray(content?.items)) {
+          for (const sub of content.items) {
+            recordStrippedClutterTweetSchema(
+              sub?.item?.itemContent ?? sub?.item?.content
+            );
+          }
+        }
+        return true;
+      }
+    }
+
+    // Never strip core timeline pagination cursors outside Discover More
+    if (/^cursor-/i.test(entryId)) return false;
+
+    if (
+      feedCleaner.stripWhoToFollow &&
+      (/^(?:who-to-follow|whotofollow|connect-module|similar-to-module|user-recommendations)(?:[-_:]|$)/i.test(
+        entryId
+      ) ||
+        /^(?:suggest_who_to_follow|who_to_follow|follow_module)$/i.test(
+          component
+        ))
+    ) {
+      return true;
+    }
+
+    if (
+      feedCleaner.stripCommunitiesToJoin &&
+      (/^(?:communities-to-join|community-to-join|pinned-communities|explore-communities)(?:[-_:]|$)/i.test(
+        entryId
+      ) ||
+        /communities_to_join/i.test(component))
+    ) {
+      return true;
+    }
+
+    if (
+      feedCleaner.stripPremiumUpsells &&
+      (/^(?:premium-upsell|verified-orgs-upsell|superfollow-upsell|subscribe-upsell|inline-prompt|message-prompt|creator-subscriptions|jobs-upsell)(?:[-_:]|$)/i.test(
+        entryId
+      ) ||
+        itemContent?.__typename === 'TimelineMessagePrompt' ||
+        itemContent?.itemType === 'TimelineMessagePrompt')
+    ) {
+      return true;
+    }
+
+    return false;
+  };
+
+  // Recursively find all `instructions` arrays inside payload
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const walkObject = (node: any, depth = 0) => {
+    if (!node || typeof node !== 'object' || depth > 14) return;
+
+    if (Array.isArray(node.instructions)) {
+      for (const instruction of node.instructions) {
+        if (!instruction || typeof instruction !== 'object') continue;
+
+        // 1. TimelineAddEntries (entries array)
+        if (Array.isArray(instruction.entries)) {
+          const originalLen = instruction.entries.length;
+          const discoverState = { active: false };
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          instruction.entries = instruction.entries.filter((entry: any) => {
+            if (!entry?.content) return true;
+            if (shouldStripClutterEntry(entry, discoverState)) {
+              clutterStrippedCount++;
+              return false;
+            }
+            const content = entry.content;
+
+            // Single tweet item (supports both `itemContent` and 2026 `content`)
+            const singleItemContent = content.itemContent ?? content.content;
+            if (singleItemContent?.tweet_results) {
+              const shouldStrip = handleItemContent(singleItemContent);
+              return !shouldStrip;
+            }
+
+            // Conversation module / thread module (e.g. replies in TweetDetail)
+            if (Array.isArray(content.items)) {
+              const moduleId = normalizeConversationModuleId(
+                entry.entryId ?? content.items[0]?.entryId
+              );
+              let moduleTrusted = false;
+              if (scene === 'reply' && moduleId) {
+                const scopedModuleKey = `${focalTweetId ?? ''}:${moduleId}`;
+                moduleTrusted =
+                  Boolean(
+                    activeDuplicateTracker?.isTrustedModule(scopedModuleKey)
+                  ) ||
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  content.items.some((sub: any) =>
+                    isTrustedConversationItem(
+                      sub?.item?.itemContent ?? sub?.item?.content
+                    )
+                  );
+                if (moduleTrusted) {
+                  activeDuplicateTracker?.markTrustedModule(scopedModuleKey);
+                }
+              }
+
+              const origItemsLen = content.items.length;
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              content.items = content.items.filter((sub: any) => {
+                const subItemContent =
+                  sub?.item?.itemContent ?? sub?.item?.content;
+                if (!subItemContent) return true;
+                const shouldStrip = handleItemContent(
+                  subItemContent,
+                  moduleTrusted
+                );
+                return !shouldStrip;
+              });
+              if (content.items.length !== origItemsLen) {
+                result.modified = true;
+              }
+              return content.items.length > 0;
+            }
+
+            return true;
+          });
+
+          if (instruction.entries.length !== originalLen) {
+            result.modified = true;
+          }
+        }
+
+        // 2. TimelineAddToModule (moduleItems array)
+        if (Array.isArray(instruction.moduleItems)) {
+          const moduleId = normalizeConversationModuleId(
+            instruction.moduleEntryId ??
+              instruction.entryId ??
+              instruction.moduleItems[0]?.entryId
+          );
+          let moduleTrusted = false;
+          if (scene === 'reply' && moduleId) {
+            const scopedModuleKey = `${focalTweetId ?? ''}:${moduleId}`;
+            moduleTrusted =
+              Boolean(
+                activeDuplicateTracker?.isTrustedModule(scopedModuleKey)
+              ) ||
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              instruction.moduleItems.some((modItem: any) =>
+                isTrustedConversationItem(
+                  modItem?.item?.itemContent ?? modItem?.item?.content
+                )
+              );
+            if (moduleTrusted) {
+              activeDuplicateTracker?.markTrustedModule(scopedModuleKey);
+            }
+          }
+
+          const originalLen = instruction.moduleItems.length;
+          instruction.moduleItems = instruction.moduleItems.filter(
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (modItem: any) => {
+              const subItemContent =
+                modItem?.item?.itemContent ?? modItem?.item?.content;
+              if (!subItemContent) return true;
+              const shouldStrip = handleItemContent(
+                subItemContent,
+                moduleTrusted
+              );
+              return !shouldStrip;
+            }
+          );
+          if (instruction.moduleItems.length !== originalLen) {
+            result.modified = true;
+          }
+        }
+
+        // 3. TimelinePinEntry / TimelineReplaceEntry (singular entry)
+        const pinItemContent =
+          instruction.entry?.content?.itemContent ??
+          instruction.entry?.content?.content;
+        if (pinItemContent?.tweet_results) {
+          const shouldStrip = handleItemContent(pinItemContent);
+          if (shouldStrip) {
+            delete instruction.entry;
+            result.modified = true;
+          }
+        }
+      }
+      return;
+    }
+
+    for (const key of Object.keys(node)) {
+      const child = node[key];
+      if (child && typeof child === 'object' && !Array.isArray(child)) {
+        walkObject(child, depth + 1);
+      }
+    }
+  };
+
+  walkObject(payload, 0);
+  if (clutterStrippedCount > 0) {
+    result.clutterStrippedCount = clutterStrippedCount;
+  }
+  result.extractedTweetCount = seenExtractedTweetIds.size;
+  return result;
+}

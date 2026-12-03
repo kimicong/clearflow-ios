@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+.build/
+DerivedData/
+build/
+*.xcuserdata
+xcuserdata/
+KeepXClean.xcodeproj/project.xcworkspace/xcuserdata/
