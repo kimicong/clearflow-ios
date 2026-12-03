@@ -5,7 +5,7 @@ browser.runtime.sendMessage({ type: 'getState' }, (response) => {
   const status = document.getElementById('status');
   const mode = document.getElementById('mode');
   if (!settings) {
-    if (status) status.textContent = '请打开 KeepXClean App 完成初始化';
+    if (status) status.textContent = '请打开净流 ClearFlow App 完成初始化';
     if (mode) mode.textContent = '如果已打开 App，请在 Safari 设置中允许扩展访问 X。';
     return;
   }

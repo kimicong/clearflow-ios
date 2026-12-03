@@ -2,15 +2,15 @@
 
 ## 应用用途
 
-KeepXClean for iOS 是 Safari Web Extension 的原生配套 App。用户通过 App 管理本地过滤规则，并在 Safari 的 x.com / twitter.com 网页中折叠或隐藏低质量内容。它不提供 VPN、设备级广告拦截，也不修改 X 官方 App。
+ClearFlow for iOS 是 Safari Web Extension 的原生配套 App。用户通过 App 管理本地过滤规则，并在 Safari 的 x.com / twitter.com 网页中折叠或隐藏低质量内容。它不提供 VPN、设备级广告拦截，也不修改 X 官方 App。
 
 ## 审核操作步骤
 
 1. 启动 App，完成三页引导。
-2. 在 iOS 系统设置中进入 Safari > 扩展，启用 KeepXClean，并允许访问 x.com。
+2. 在 iOS 系统设置中进入 Safari > 扩展，启用净流 ClearFlow，并允许访问 x.com。
 3. 在 App 的“规则 > 关键词”中添加一个测试词，例如 `review-test-keyword`。
 4. 返回“总览 > 试用关键词规则”，输入包含该词的文本，可立即看到本地命中结果。
-5. 使用 Safari 打开 x.com。正常公开时间线和回复会按启用的规则在本地处理。无需登录 KeepXClean；若审核环境没有 X 账号，可使用第 3–4 步验证规则管理功能。
+5. 使用 Safari 打开 x.com。正常公开时间线和回复会按启用的规则在本地处理。无需登录净流 ClearFlow；若审核环境没有 X 账号，可使用第 3–4 步验证规则管理功能。
 6. “记录”页展示最近 200 条本地命中记录，可清空；“设置”页可恢复默认。
 
 ## 权限与数据
@@ -32,8 +32,8 @@ MIT 许可保留在源代码 `ThirdPartyLicenses/KeepXClean-LICENSE.txt` 和 App
 
 ## 发布前检查
 
-- 隐私政策：https://kimicong.github.io/keepxclean-ios/privacy.html
-- 支持页面：https://kimicong.github.io/keepxclean-ios/support.html
+- 隐私政策：https://kimicong.github.io/clearflow-ios/privacy.html
+- 支持页面：https://kimicong.github.io/clearflow-ios/support.html
 - 版权主体：2026 HuiCong Yin。
 - App Privacy 选择不追踪；本应用自身不向开发者传输数据，因此本地设置和记录不作为“收集”披露。X 作为独立第三方按照其自身政策处理正常网站访问。
 - 使用本目录中的原创 1024px 图标及 iPhone 截图；不要混用原 Chrome 版的黑盾 X 图标。

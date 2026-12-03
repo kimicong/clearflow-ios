@@ -1,2 +1,2 @@
-/* KeepXClean iOS. Upstream engine Copyright (c) 2026 KeepXClean contributors. MIT License. */
+/* ClearFlow iOS. Upstream KeepXClean engine Copyright (c) 2026 KeepXClean contributors. MIT License. */
 (()=>{var t;function o(e,r){try{browser.runtime.sendNativeMessage("com.keepxclean.ios",e,n=>{browser.runtime.lastError,r(n)})}catch{r(void 0)}}browser.runtime.onMessage.addListener((e,r,n)=>!e||typeof e.type!="string"?!1:e.type==="getState"&&t&&Date.now()-t.timestamp<500?(n(t.response),!1):(o(e,i=>{e.type==="getState"&&i&&(t={response:i,timestamp:Date.now()}),(e.type==="recordLogs"||e.type==="addWhitelist")&&(t=void 0),n(i)}),!0));})();

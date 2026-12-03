@@ -1,5 +1,5 @@
 名称（30 字符以内）
-KeepXClean：X 净空过滤器
+净流 ClearFlow：X 清爽过滤器
 
 副标题（30 字符以内）
 本地过滤推广、水军与低质回复
@@ -11,7 +11,7 @@ KeepXClean：X 净空过滤器
 X,Twitter,Safari,过滤器,广告拦截,水军,关键词,隐私,时间线,评论区,净化
 
 描述
-KeepXClean 是一款本地优先的 X（Twitter）Safari 内容过滤器。通过 iOS 官方 Safari Web Extension，在网页内容呈现前识别推广、水军、引流、币圈喊单与低质回复，让时间线重新清爽。
+净流 ClearFlow 是一款本地优先的 X（Twitter）Safari 内容过滤器。通过 iOS 官方 Safari Web Extension，在网页内容呈现前识别推广、水军、引流、币圈喊单与低质回复，让时间线重新清爽。
 
 核心功能
 • 轻度、标准、极致三档过滤策略，以及折叠条或无痕隐藏两种显示方式。
@@ -25,16 +25,16 @@ KeepXClean 是一款本地优先的 X（Twitter）Safari 内容过滤器。通�
 • 全新原创图标与 SwiftUI 原生配套 App。
 
 隐私设计
-无需注册或登录 KeepXClean，不接入广告、分析或跟踪 SDK。扩展只处理 Safari 已接收的 X 响应，不额外轮询 X API，不上传推文、Cookie、授权令牌或浏览历史。设置、账号名单和命中记录只保存在本机共享沙盒中，可随时清空。
+无需注册或登录净流 ClearFlow，不接入广告、分析或跟踪 SDK。扩展只处理 Safari 已接收的 X 响应，不额外轮询 X API，不上传推文、Cookie、授权令牌或浏览历史。设置、账号名单和命中记录只保存在本机共享沙盒中，可随时清空。
 
 使用方式
-安装后打开 App 查看引导，在系统设置的 Safari > 扩展中启用 KeepXClean，并允许访问 x.com。随后使用 Safari 打开 X 网站即可生效。此应用不修改 X 官方 App 内的内容。
+安装后打开 App 查看引导，在系统设置的 Safari > 扩展中启用净流 ClearFlow，并允许访问 x.com。随后使用 Safari 打开 X 网站即可生效。此应用不修改 X 官方 App 内的内容。
 
 系统要求
 iOS 16 或更高版本，Safari 浏览器，可访问的 X 网站。部分过滤功能需要 X 页面正常返回相应公开数据。
 
 开源与声明
-本应用基于 MIT 许可的 KeepXClean 开源项目构建，并保留原项目许可与致谢。KeepXClean 是独立项目，与 X Corp. 无隶属或背书关系。
+本应用基于 MIT 许可的 KeepXClean 开源项目构建，并保留原项目许可与致谢。净流 ClearFlow 是独立项目，与 X Corp. 无隶属或背书关系。
 
 主要类别
 工具
@@ -43,10 +43,10 @@ iOS 16 或更高版本，Safari 浏览器，可访问的 X 网站。部分过滤
 效率
 
 隐私 URL
-https://kimicong.github.io/keepxclean-ios/privacy.html
+https://kimicong.github.io/clearflow-ios/privacy.html
 
 支持 URL
-https://kimicong.github.io/keepxclean-ios/support.html
+https://kimicong.github.io/clearflow-ios/support.html
 
 版权
 2026 HuiCong Yin

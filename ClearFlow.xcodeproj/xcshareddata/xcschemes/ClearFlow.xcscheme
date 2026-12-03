@@ -15,10 +15,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "D0A27550B0D6E72F96EB25F6"
+               BlueprintIdentifier = "80A73B4ADAF6335B4140322F"
                BuildableName = "KeepXClean.app"
                BlueprintName = "KeepXClean"
-               ReferencedContainer = "container:KeepXClean.xcodeproj">
+               ReferencedContainer = "container:ClearFlow.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -29,10 +29,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "2B9EB5F9C9AD05F7813A44B9"
+               BlueprintIdentifier = "152F4FFDA34A30D6CB414C70"
                BuildableName = "KeepXCleanExtension.appex"
                BlueprintName = "KeepXCleanExtension"
-               ReferencedContainer = "container:KeepXClean.xcodeproj">
+               ReferencedContainer = "container:ClearFlow.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -46,10 +46,10 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "D0A27550B0D6E72F96EB25F6"
+            BlueprintIdentifier = "80A73B4ADAF6335B4140322F"
             BuildableName = "KeepXClean.app"
             BlueprintName = "KeepXClean"
-            ReferencedContainer = "container:KeepXClean.xcodeproj">
+            ReferencedContainer = "container:ClearFlow.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -69,10 +69,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "D0A27550B0D6E72F96EB25F6"
+            BlueprintIdentifier = "80A73B4ADAF6335B4140322F"
             BuildableName = "KeepXClean.app"
             BlueprintName = "KeepXClean"
-            ReferencedContainer = "container:KeepXClean.xcodeproj">
+            ReferencedContainer = "container:ClearFlow.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>
@@ -88,10 +88,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "D0A27550B0D6E72F96EB25F6"
+            BlueprintIdentifier = "80A73B4ADAF6335B4140322F"
             BuildableName = "KeepXClean.app"
             BlueprintName = "KeepXClean"
-            ReferencedContainer = "container:KeepXClean.xcodeproj">
+            ReferencedContainer = "container:ClearFlow.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

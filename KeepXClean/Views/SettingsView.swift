@@ -143,12 +143,12 @@ struct SettingsView: View {
             HStack {
                 BrandMark(size: 40)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("KeepXClean for iOS").font(.headline)
+                    Text("ClearFlow for iOS").font(.headline)
                     Text("版本 \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0")")
                         .font(.caption).foregroundStyle(.kxcSecondary)
                 }
             }
-            Text("基于 MIT 许可的 KeepXClean 开源规则引擎构建。iOS 图标与界面为全新设计。KeepXClean 是独立项目，与 X Corp. 无隶属或背书关系。")
+            Text("基于 MIT 许可的 KeepXClean 开源规则引擎构建。iOS 图标与界面为全新设计。净流 ClearFlow 是独立项目，与 X Corp. 无隶属或背书关系。")
                 .font(.caption)
                 .foregroundStyle(.kxcSecondary)
                 .lineSpacing(3)
@@ -245,11 +245,11 @@ private struct PrivacyPolicyView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Text("KeepXClean for iOS 采用本地优先设计，不要求账号，不接入分析、广告或跟踪 SDK。")
+                    Text("净流 ClearFlow 采用本地优先设计，不要求账号，不接入分析、广告或跟踪 SDK。")
                         .font(.headline).lineSpacing(4)
                     PrivacySection(title: "处理的数据", text: "Safari 扩展在本机解析 X 网页已经接收的公开时间线与回复数据，用于匹配用户启用的过滤规则。扩展不会读取密码或私信，不会把 X Cookie、授权令牌或完整响应发送给开发者。")
                     PrivacySection(title: "保存在设备上的数据", text: "过滤设置、账号名单、最近 200 条命中记录及聚合统计保存在 iOS App Group 共享沙盒中。记录包含用户名、规则原因和最多 140 字的内容摘要，用于在 App 中展示。你可以在“记录”页面随时清空。")
-                    PrivacySection(title: "网络与第三方", text: "本 App 没有自有服务器，不下载远程规则，不上传浏览内容。你访问 X 时，X 仍会按照其自身隐私政策处理正常网络请求；KeepXClean 不会额外替代或扩大这些请求。")
+                    PrivacySection(title: "网络与第三方", text: "本 App 没有自有服务器，不下载远程规则，不上传浏览内容。你访问 X 时，X 仍会按照其自身隐私政策处理正常网络请求；净流 ClearFlow 不会额外替代或扩大这些请求。")
                     PrivacySection(title: "权限", text: "扩展仅申请 x.com、twitter.com 网站访问权限和原生消息权限。原生消息只用于 App 与扩展在本机交换配置和统计。原生 X 静音、拉黑与社区举报功能默认关闭且未在 iOS 版提供。")
                     PrivacySection(title: "你的控制", text: "你可以停用扩展、恢复默认设置、清空记录，或卸载 App 删除本机数据。卸载 App 与扩展后，共享沙盒中的设置和记录会由系统移除。")
                     Text("生效日期：2026 年 12 月 3 日")

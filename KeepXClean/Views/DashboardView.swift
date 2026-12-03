@@ -9,7 +9,7 @@ struct DashboardView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 17) {
-                    PageTitle(title: "今天，清净一点", subtitle: "KeepXClean · Safari 本地过滤器")
+                    PageTitle(title: "今天，清净一点", subtitle: "净流 ClearFlow · Safari 本地过滤器")
                     statusCard
                     presetCard
                     statsRow

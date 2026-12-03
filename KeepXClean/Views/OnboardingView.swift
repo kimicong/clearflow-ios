@@ -10,7 +10,7 @@ struct OnboardingView: View {
             VStack(spacing: 0) {
                 HStack {
                     BrandMark(size: 42)
-                    Text("KeepXClean").font(.title3.bold()).foregroundStyle(.kxcInk)
+                    Text("ClearFlow").font(.title3.bold()).foregroundStyle(.kxcInk)
                     Spacer()
                     Text("\(page + 1) / 3").font(.subheadline).foregroundStyle(.kxcSecondary)
                 }
@@ -93,7 +93,7 @@ struct OnboardingView: View {
                 .font(.system(size: 30, weight: .bold, design: .rounded))
                 .foregroundStyle(.kxcInk)
             SetupStep(number: "1", text: "打开系统设置，找到 Safari > 扩展")
-            SetupStep(number: "2", text: "开启 KeepXClean，并允许访问 x.com")
+            SetupStep(number: "2", text: "开启净流 ClearFlow，并允许访问 x.com")
             SetupStep(number: "3", text: "回到 Safari 打开 x.com，刷新页面")
             Text("扩展只申请 X / Twitter 网站权限。以后可在本 App 中随时调整过滤强度。")
                 .font(.footnote)

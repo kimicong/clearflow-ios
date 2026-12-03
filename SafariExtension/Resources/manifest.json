@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "KeepXClean",
-  "short_name": "KeepXClean",
+  "name": "ClearFlow",
+  "short_name": "ClearFlow",
   "version": "1.0.0",
   "description": "Local-first timeline and reply filtering for X on Safari.",
   "permissions": ["nativeMessaging"],
@@ -40,7 +40,7 @@
     }
   ],
   "action": {
-    "default_title": "KeepXClean",
+    "default_title": "ClearFlow",
     "default_popup": "popup.html",
     "default_icon": {
       "48": "icon-48.png",

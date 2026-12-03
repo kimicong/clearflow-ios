@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = path.join(root, 'SafariExtension', 'src');
 const output = path.join(root, 'SafariExtension', 'Resources');
-const banner = { js: '/* KeepXClean iOS. Upstream engine Copyright (c) 2026 KeepXClean contributors. MIT License. */' };
+const banner = { js: '/* ClearFlow iOS. Upstream KeepXClean engine Copyright (c) 2026 KeepXClean contributors. MIT License. */' };
 await mkdir(path.join(root, '.build'), { recursive: true });
 
 for (const entry of ['page', 'content', 'background', 'popup']) {
