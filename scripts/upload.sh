@@ -20,4 +20,8 @@ if [[ -n "${ASC_KEY_ID:-}" || -n "${ASC_ISSUER_ID:-}" || -n "${ASC_KEY_PATH:-}" 
   /usr/libexec/PlistBuddy -c "Add :authenticationKeyIssuerID string $ASC_ISSUER_ID" "$OPTIONS"
   /usr/libexec/PlistBuddy -c "Add :authenticationKeyPath string $ASC_KEY_PATH" "$OPTIONS"
 fi
-xcodebuild -exportArchive -archivePath .build/ClearFlow.xcarchive -exportPath .build/AppStoreUpload -exportOptionsPlist "$OPTIONS" -allowProvisioningUpdates
+AUTH=()
+if [[ -n "${ASC_KEY_ID:-}" ]]; then
+  AUTH=(-authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" -authenticationKeyPath "$ASC_KEY_PATH")
+fi
+xcodebuild -exportArchive -archivePath .build/ClearFlow.xcarchive -exportPath .build/AppStoreUpload -exportOptionsPlist "$OPTIONS" "${AUTH[@]}" -allowProvisioningUpdates
