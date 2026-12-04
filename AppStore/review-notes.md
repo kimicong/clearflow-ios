@@ -13,6 +13,13 @@ ClearFlow for iOS 是 Safari Web Extension 的原生配套 App。用户通过 Ap
 5. 使用 Safari 打开 x.com。正常公开时间线和回复会按启用的规则在本地处理。无需登录净流 ClearFlow；若审核环境没有 X 账号，可使用第 3–4 步验证规则管理功能。
 6. “记录”页展示最近 200 条本地命中记录，可清空；“设置”页可恢复默认。
 
+## macOS 补充步骤
+
+1. 启动 Mac App，完成引导，点击“启用 Safari 扩展”。
+2. 在 Mac Safari 的“设置 > 扩展”中启用净流 ClearFlow，并在“编辑网站”中将 x.com 和 twitter.com 设为“允许”。
+3. 使用 Mac Safari 打开 x.com。扩展弹窗会显示本地过滤状态与统计。
+4. Mac App 使用原生侧边栏，Command–1 至 Command–4 可切换总览、规则、记录和设置。
+
 ## 权限与数据
 
 - 网站权限仅用于 x.com 和 twitter.com。
@@ -28,7 +35,7 @@ ClearFlow for iOS 是 Safari Web Extension 的原生配套 App。用户通过 Ap
 过滤引擎和公共规则来自 MIT 许可的 KeepXClean 开源项目：
 https://github.com/KeepXClean/keepxclean
 
-MIT 许可保留在源代码 `ThirdPartyLicenses/KeepXClean-LICENSE.txt` 和 App 的“设置 > 开源许可与致谢”中。iOS 图标、SwiftUI 界面与原生代码为本版本新实现。应用与 X Corp. 无隶属或背书关系。
+MIT 许可保留在源代码 `ThirdPartyLicenses/KeepXClean-LICENSE.txt` 和 App 的“设置 > 开源许可与致谢”中。原创图标、SwiftUI 界面与原生代码为本版本新实现。应用与 X Corp. 无隶属或背书关系。
 
 ## 发布前检查
 
@@ -36,4 +43,4 @@ MIT 许可保留在源代码 `ThirdPartyLicenses/KeepXClean-LICENSE.txt` 和 App
 - 支持页面：https://kimicong.github.io/clearflow-ios/support.html
 - 版权主体：2026 HuiCong Yin。
 - App Privacy 选择不追踪；本应用自身不向开发者传输数据，因此本地设置和记录不作为“收集”披露。X 作为独立第三方按照其自身政策处理正常网站访问。
-- 使用本目录中的原创 1024px 图标及 iPhone 截图；不要混用原 Chrome 版的黑盾 X 图标。
+- 使用本目录中的原创图标、iPhone/iPad 截图及 `Mac/` 中的 macOS 截图；不要混用原 Chrome 版的黑盾 X 图标。

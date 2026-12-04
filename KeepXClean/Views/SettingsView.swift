@@ -34,7 +34,7 @@ struct SettingsView: View {
                 .frame(maxWidth: 780)
             }
             .background(Color.kxcBackground.ignoresSafeArea())
-            .toolbar(.hidden, for: .navigationBar)
+            .kxcNavigationBarHidden()
             .sheet(item: $handleList) { kind in
                 HandleListView(kind: kind).environmentObject(store)
             }
@@ -192,7 +192,7 @@ private struct HandleListView: View {
             VStack(spacing: 16) {
                 HStack {
                     TextField("X 用户名，例如 example", text: $input)
-                        .textInputAutocapitalization(.never)
+                        .kxcNeverCapitalization()
                         .autocorrectionDisabled()
                         .padding(12)
                         .background(.kxcBackground, in: RoundedRectangle(cornerRadius: 12))
@@ -230,7 +230,7 @@ private struct HandleListView: View {
             }
             .background(Color.white.ignoresSafeArea())
             .navigationTitle(kind == .whitelist ? "账号白名单" : "本地黑名单")
-            .navigationBarTitleDisplayMode(.inline)
+            .kxcInlineNavigationTitle()
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
             .alert("无法添加", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("好") { error = nil }
@@ -259,7 +259,7 @@ private struct PrivacyPolicyView: View {
                 .padding(22)
             }
             .navigationTitle("隐私政策")
-            .navigationBarTitleDisplayMode(.inline)
+            .kxcInlineNavigationTitle()
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
         }
     }
@@ -292,7 +292,7 @@ private struct LicenseView: View {
                 .padding(22)
             }
             .navigationTitle("开源许可")
-            .navigationBarTitleDisplayMode(.inline)
+            .kxcInlineNavigationTitle()
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
         }
     }

@@ -21,7 +21,11 @@ struct OnboardingView: View {
                     privacy.tag(1)
                     setup.tag(2)
                 }
+                #if os(iOS)
                 .tabViewStyle(.page(indexDisplayMode: .never))
+                #else
+                .tabViewStyle(.automatic)
+                #endif
 
                 if page < 2 {
                     Button("继续") {

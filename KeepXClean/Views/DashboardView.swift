@@ -22,7 +22,7 @@ struct DashboardView: View {
                 .frame(maxWidth: 780)
             }
             .background(Color.kxcBackground.ignoresSafeArea())
-            .toolbar(.hidden, for: .navigationBar)
+            .kxcNavigationBarHidden()
             .sheet(isPresented: $showSandbox) {
                 KeywordSandboxView().environmentObject(store)
             }

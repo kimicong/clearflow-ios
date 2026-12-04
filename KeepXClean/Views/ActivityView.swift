@@ -54,7 +54,7 @@ struct ActivityView: View {
             }
             .frame(maxWidth: 780)
             .background(Color.kxcBackground.ignoresSafeArea())
-            .toolbar(.hidden, for: .navigationBar)
+            .kxcNavigationBarHidden()
             .safeAreaInset(edge: .top, spacing: 0) {
                 if !store.logs.isEmpty {
                     HStack {

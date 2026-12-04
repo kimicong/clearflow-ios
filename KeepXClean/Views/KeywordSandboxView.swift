@@ -49,7 +49,7 @@ struct KeywordSandboxView: View {
             }
             .background(Color.white.ignoresSafeArea())
             .navigationTitle("关键词本地试用")
-            .navigationBarTitleDisplayMode(.inline)
+            .kxcInlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("完成") { dismiss() }

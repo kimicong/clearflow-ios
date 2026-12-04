@@ -7,40 +7,78 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		009B598CE7393267943D2555 /* AppModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61F1B1EA72D258EE6CF6215B /* AppModels.swift */; };
 		04987B882B2032EA37797680 /* RuleCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00CAB21E29254A141CC9B8 /* RuleCatalog.swift */; };
+		04AAF2036E1F8B588B145E03 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 572EB9819E7B0AB1BDE9FDCE /* Brand.swift */; };
 		065AA784AC0901CA94AE493E /* BuiltinRules.json in Resources */ = {isa = PBXBuildFile; fileRef = 06447778D556E01FBFB6BECE /* BuiltinRules.json */; };
 		06DC0BA73D10F5994E444615 /* KeepXCleanExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 0B4BF03A4E9E627EDB2451D3 /* KeepXCleanExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		06F4CB6BBAC4A7F3B3101831 /* popup.js in Resources */ = {isa = PBXBuildFile; fileRef = 03C2DE58D226EFC83BE616D4 /* popup.js */; };
+		095F5A269FABFD9BD4625F71 /* SharedRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5523F06CFB35FD8201461025 /* SharedRepository.swift */; };
 		0AA5AFC7F6F007E0FC696C5C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C0553F1095C9B9CD4BD697A3 /* PrivacyInfo.xcprivacy */; };
 		0AF94DA0A5E27A352E9E0EE2 /* RulesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AC4C4E657ECFD0D5122E9AC /* RulesView.swift */; };
 		0BF6D87C479C47504C9E0141 /* popup.html in Resources */ = {isa = PBXBuildFile; fileRef = E4F4F784201E8925424A4ABD /* popup.html */; };
 		0F06A1303C773FA568627975 /* background.js in Resources */ = {isa = PBXBuildFile; fileRef = 6C50F0315050F85FC1A3112C /* background.js */; };
 		110038D69A933CB7B81DF3BC /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B6832ACA79664B94E5874F1 /* SettingsView.swift */; };
+		193964040F9362AA0C100FC7 /* page.js in Resources */ = {isa = PBXBuildFile; fileRef = 717E4BD011A756772375B4BB /* page.js */; };
+		1DBB8A7A8E129031E9834955 /* ActivityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 359918A53CB68250F1339615 /* ActivityView.swift */; };
 		203D9586D835247B6E0CD81D /* KeepXCleanApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 336AB4C5A203184F94B2C3DD /* KeepXCleanApp.swift */; };
+		209BA33FB246EA0F17B3CE24 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E58B77A98A26D4672D6E776E /* SettingsStore.swift */; };
 		24EB864E147537D43D0C009F /* KeywordSandboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4379986F64230E03CF51641C /* KeywordSandboxView.swift */; };
+		2844AE4D90A1214B899D6559 /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98C5DF5A9B8D1E05AB16BC48 /* SafariWebExtensionHandler.swift */; };
+		2955454A701EE334FAC3B096 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8D0FB811F4830D5ADAB58F54 /* Assets.xcassets */; };
+		327DACDB781491DB0066254E /* AppModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61F1B1EA72D258EE6CF6215B /* AppModels.swift */; };
 		368E03E06A29A6D501935CC6 /* icon-128.png in Resources */ = {isa = PBXBuildFile; fileRef = 4135700261CF172CC761BF7F /* icon-128.png */; };
+		3E6044AAFE83E4B1308863C3 /* BuiltinRules.json in Resources */ = {isa = PBXBuildFile; fileRef = 06447778D556E01FBFB6BECE /* BuiltinRules.json */; };
+		4643CBA95929F6CE1D5C6F44 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B6832ACA79664B94E5874F1 /* SettingsView.swift */; };
+		4F582D5C3856EB7179EBE168 /* RuleCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00CAB21E29254A141CC9B8 /* RuleCatalog.swift */; };
+		4F6DDE9E311988FD4BC5D7C0 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C0553F1095C9B9CD4BD697A3 /* PrivacyInfo.xcprivacy */; };
+		55082B4FE2643560FB7CAF7D /* ClearFlowMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98006A5F471907902E92123C /* ClearFlowMacApp.swift */; };
 		564B43D1C3F1360D0E0645FF /* AppModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61F1B1EA72D258EE6CF6215B /* AppModels.swift */; };
 		5DD9A3AEC557D99FD291ED2D /* icon-256.png in Resources */ = {isa = PBXBuildFile; fileRef = 3358D473D9A6095743B9982A /* icon-256.png */; };
+		5EF93C5C16CAC5729C59D4DB /* ClearFlowMacExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B01BD8DBAB9BF648C653D1F2 /* ClearFlowMacExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		623B5DADDABDDF975F57D1ED /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = 14C5A7E5870A38B2F1DD1657 /* manifest.json */; };
 		68E499CA2F9024A0E75A764D /* ActivityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 359918A53CB68250F1339615 /* ActivityView.swift */; };
+		6A742A982D269A66CF6B9694 /* RulesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AC4C4E657ECFD0D5122E9AC /* RulesView.swift */; };
+		6DCAB23F28AEB9A9BEC8A194 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AE05C3FB8E5E9A2717AEB374 /* PrivacyInfo.xcprivacy */; };
+		7E742C3D5CB0D2739445C791 /* SharedRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5523F06CFB35FD8201461025 /* SharedRepository.swift */; };
+		8591DBD32D2FC03AE645A9FE /* content.js in Resources */ = {isa = PBXBuildFile; fileRef = 4886EB68D42A7D70F21AEED4 /* content.js */; };
 		8A03A2E68210CAAE34E27A79 /* content.js in Resources */ = {isa = PBXBuildFile; fileRef = 4886EB68D42A7D70F21AEED4 /* content.js */; };
 		8BD46A8386E650E9C599BF4E /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D3BE5253665FA6D6B8534B3 /* OnboardingView.swift */; };
+		914776514D024D866FE3D8A6 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D3BE5253665FA6D6B8534B3 /* OnboardingView.swift */; };
+		9260E8D5F4601847A17A4F44 /* SafariSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C3560601AD4868008473E4 /* SafariSettings.swift */; };
+		94FA31886E490CB4191E2AC0 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF45960ABC087668D7958502 /* DashboardView.swift */; };
 		997F2516AE89350D01E07CC0 /* icon-96.png in Resources */ = {isa = PBXBuildFile; fileRef = 089415D304F68902B87D9CAD /* icon-96.png */; };
 		9DF1DD0E3266641C511F5832 /* SharedRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5523F06CFB35FD8201461025 /* SharedRepository.swift */; };
 		9E8D0962AC86D1805F1CF0D6 /* page.js in Resources */ = {isa = PBXBuildFile; fileRef = 717E4BD011A756772375B4BB /* page.js */; };
 		A1E51F14DB925DA16DC08A6E /* popup.js in Resources */ = {isa = PBXBuildFile; fileRef = 03C2DE58D226EFC83BE616D4 /* popup.js */; };
+		B98D92673E3CE16DA24F3C84 /* icon-96.png in Resources */ = {isa = PBXBuildFile; fileRef = 089415D304F68902B87D9CAD /* icon-96.png */; };
 		BB61AFC9E07C71B7762B5CEC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8A4AC5E560C5A9DEE68E5F97 /* Assets.xcassets */; };
 		BCCFCB8F0A46079DEFF0D28B /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = 14C5A7E5870A38B2F1DD1657 /* manifest.json */; };
 		BFF7A23027524516BC8048B5 /* SharedRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5523F06CFB35FD8201461025 /* SharedRepository.swift */; };
 		C52808C818D3A99B133B1834 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AE05C3FB8E5E9A2717AEB374 /* PrivacyInfo.xcprivacy */; };
+		C6FAFDF07EA85564FF39EA2C /* background.js in Resources */ = {isa = PBXBuildFile; fileRef = 6C50F0315050F85FC1A3112C /* background.js */; };
 		C72D812AA596F132B8E4A049 /* AppModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61F1B1EA72D258EE6CF6215B /* AppModels.swift */; };
+		CDC699B393A24FF45F18D181 /* icon-256.png in Resources */ = {isa = PBXBuildFile; fileRef = 3358D473D9A6095743B9982A /* icon-256.png */; };
 		CE8F5B5DBDD524DD7AEED541 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E58B77A98A26D4672D6E776E /* SettingsStore.swift */; };
+		D99557644756E2B2B7B88956 /* KeywordSandboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4379986F64230E03CF51641C /* KeywordSandboxView.swift */; };
+		E446BFA199CB6B87ADB5FB37 /* icon-128.png in Resources */ = {isa = PBXBuildFile; fileRef = 4135700261CF172CC761BF7F /* icon-128.png */; };
 		E542A3BF6627C0096E6DA626 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF45960ABC087668D7958502 /* DashboardView.swift */; };
 		E7C84BE3BBCBDFA0C22F3487 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 572EB9819E7B0AB1BDE9FDCE /* Brand.swift */; };
+		E9FEC4E8FA0C5CD87123BAFF /* popup.html in Resources */ = {isa = PBXBuildFile; fileRef = E4F4F784201E8925424A4ABD /* popup.html */; };
+		F012FE2612032B1D6648BC12 /* icon-48.png in Resources */ = {isa = PBXBuildFile; fileRef = ECA5347778A7E50B9DA9F68F /* icon-48.png */; };
 		F81C82EACD6E8663D7087558 /* SafariSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C7E8D744D494B65B6DD171F /* SafariSettings.swift */; };
 		FC481266533F40658E910A07 /* icon-48.png in Resources */ = {isa = PBXBuildFile; fileRef = ECA5347778A7E50B9DA9F68F /* icon-48.png */; };
 		FFEFDCBC1FF1FAD5E940B3C3 /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98C5DF5A9B8D1E05AB16BC48 /* SafariWebExtensionHandler.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		072F900E0EF8B6378EC2DDD5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5CEF50F210780C3D3B61204C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1991EB25312D12111C52A446;
+			remoteInfo = ClearFlowMacExtension;
+		};
 		0FEB2E377939EFBB8953A30D /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 5CEF50F210780C3D3B61204C /* Project object */;
@@ -62,6 +100,17 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BAB74CCFDBA4FC9BC1D34099 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				5EF93C5C16CAC5729C59D4DB /* ClearFlowMacExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -73,6 +122,7 @@
 		14C5A7E5870A38B2F1DD1657 /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = manifest.json; sourceTree = "<group>"; };
 		1D3BE5253665FA6D6B8534B3 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		22CDE906382A59989183B58B /* KeepXClean.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KeepXClean.entitlements; sourceTree = "<group>"; };
+		32C3560601AD4868008473E4 /* SafariSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariSettings.swift; sourceTree = "<group>"; };
 		3358D473D9A6095743B9982A /* icon-256.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icon-256.png"; sourceTree = "<group>"; };
 		336AB4C5A203184F94B2C3DD /* KeepXCleanApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepXCleanApp.swift; sourceTree = "<group>"; };
 		359918A53CB68250F1339615 /* ActivityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityView.swift; sourceTree = "<group>"; };
@@ -86,13 +136,19 @@
 		6B6832ACA79664B94E5874F1 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		6C50F0315050F85FC1A3112C /* background.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = background.js; sourceTree = "<group>"; };
 		717E4BD011A756772375B4BB /* page.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = page.js; sourceTree = "<group>"; };
+		7A597265A241D901F812B581 /* MacClearFlow.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MacClearFlow.entitlements; sourceTree = "<group>"; };
 		8A4AC5E560C5A9DEE68E5F97 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		8D0FB811F4830D5ADAB58F54 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		98006A5F471907902E92123C /* ClearFlowMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClearFlowMacApp.swift; sourceTree = "<group>"; };
+		984F1E4C0C65DA1A34AE268B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		98C5DF5A9B8D1E05AB16BC48 /* SafariWebExtensionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariWebExtensionHandler.swift; sourceTree = "<group>"; };
 		AE05C3FB8E5E9A2717AEB374 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		B01BD8DBAB9BF648C653D1F2 /* ClearFlowMacExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ClearFlowMacExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0553F1095C9B9CD4BD697A3 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		CB00CAB21E29254A141CC9B8 /* RuleCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleCatalog.swift; sourceTree = "<group>"; };
 		CF45960ABC087668D7958502 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		D408C29BDCF2BCC53BBF48B2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		D60E9F03A986EB2F5E7CA914 /* ClearFlowMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ClearFlowMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E4F4F784201E8925424A4ABD /* popup.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = popup.html; sourceTree = "<group>"; };
 		E58B77A98A26D4672D6E776E /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
 		ECA5347778A7E50B9DA9F68F /* icon-48.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icon-48.png"; sourceTree = "<group>"; };
@@ -146,6 +202,14 @@
 			path = Services;
 			sourceTree = "<group>";
 		};
+		5006AAAB2B82E6D8A4DBD136 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				32C3560601AD4868008473E4 /* SafariSettings.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
 		61A91037BF04473349424C28 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
@@ -154,6 +218,26 @@
 				C0553F1095C9B9CD4BD697A3 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Resources;
+			sourceTree = "<group>";
+		};
+		79440A9669C767B68B271F40 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				8D0FB811F4830D5ADAB58F54 /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		9F274BEC64FADA1AABB0CA37 /* MacApp */ = {
+			isa = PBXGroup;
+			children = (
+				984F1E4C0C65DA1A34AE268B /* Info.plist */,
+				7A597265A241D901F812B581 /* MacClearFlow.entitlements */,
+				F3A8D720C4C816AE231C1A55 /* App */,
+				79440A9669C767B68B271F40 /* Resources */,
+				5006AAAB2B82E6D8A4DBD136 /* Services */,
+			);
+			path = MacApp;
 			sourceTree = "<group>";
 		};
 		A9B93C03436EA5A3CB0D965B /* KeepXClean */ = {
@@ -173,6 +257,7 @@
 			isa = PBXGroup;
 			children = (
 				A9B93C03436EA5A3CB0D965B /* KeepXClean */,
+				9F274BEC64FADA1AABB0CA37 /* MacApp */,
 				3FEED05FB5E919EA91BD96D6 /* Resources */,
 				35BCC533BCB841596C8319E0 /* SafariExtension */,
 				13ACCD048624C8685278BB9D /* Shared */,
@@ -197,6 +282,8 @@
 		CEFFA28DB1B5F1DE98D74E6A /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				D60E9F03A986EB2F5E7CA914 /* ClearFlowMac.app */,
+				B01BD8DBAB9BF648C653D1F2 /* ClearFlowMacExtension.appex */,
 				F188DABB7D66BFECDEC02243 /* KeepXClean.app */,
 				0B4BF03A4E9E627EDB2451D3 /* KeepXCleanExtension.appex */,
 			);
@@ -207,6 +294,14 @@
 			isa = PBXGroup;
 			children = (
 				336AB4C5A203184F94B2C3DD /* KeepXCleanApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		F3A8D720C4C816AE231C1A55 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				98006A5F471907902E92123C /* ClearFlowMacApp.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -232,6 +327,24 @@
 			productReference = 0B4BF03A4E9E627EDB2451D3 /* KeepXCleanExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		1991EB25312D12111C52A446 /* ClearFlowMacExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 058ECB2B2874B112AA9E5059 /* Build configuration list for PBXNativeTarget "ClearFlowMacExtension" */;
+			buildPhases = (
+				675CA695CBFAF5A6343AA2EC /* Sources */,
+				A4E9FEF12A8BE458587571C0 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ClearFlowMacExtension;
+			packageProductDependencies = (
+			);
+			productName = ClearFlowMacExtension;
+			productReference = B01BD8DBAB9BF648C653D1F2 /* ClearFlowMacExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		80A73B4ADAF6335B4140322F /* KeepXClean */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = C5F2A105419D417B1232A549 /* Build configuration list for PBXNativeTarget "KeepXClean" */;
@@ -252,6 +365,26 @@
 			productReference = F188DABB7D66BFECDEC02243 /* KeepXClean.app */;
 			productType = "com.apple.product-type.application";
 		};
+		A0E56489C5E8721E347DAC45 /* ClearFlowMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6A40EAEB2F65CC08BB585F4D /* Build configuration list for PBXNativeTarget "ClearFlowMac" */;
+			buildPhases = (
+				B6749448514ADD425B530CCC /* Sources */,
+				48F72E6F22F25CD3C2C84438 /* Resources */,
+				BAB74CCFDBA4FC9BC1D34099 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C133924692C2B459F184210D /* PBXTargetDependency */,
+			);
+			name = ClearFlowMac;
+			packageProductDependencies = (
+			);
+			productName = ClearFlowMac;
+			productReference = D60E9F03A986EB2F5E7CA914 /* ClearFlowMac.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -265,9 +398,17 @@
 						DevelopmentTeam = 88BBDM6PZC;
 						ProvisioningStyle = Automatic;
 					};
+					1991EB25312D12111C52A446 = {
+						DevelopmentTeam = 88BBDM6PZC;
+						ProvisioningStyle = Manual;
+					};
 					80A73B4ADAF6335B4140322F = {
 						DevelopmentTeam = 88BBDM6PZC;
 						ProvisioningStyle = Automatic;
+					};
+					A0E56489C5E8721E347DAC45 = {
+						DevelopmentTeam = 88BBDM6PZC;
+						ProvisioningStyle = Manual;
 					};
 				};
 			};
@@ -285,6 +426,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				A0E56489C5E8721E347DAC45 /* ClearFlowMac */,
+				1991EB25312D12111C52A446 /* ClearFlowMacExtension */,
 				80A73B4ADAF6335B4140322F /* KeepXClean */,
 				152F4FFDA34A30D6CB414C70 /* KeepXCleanExtension */,
 			);
@@ -299,6 +442,16 @@
 				BB61AFC9E07C71B7762B5CEC /* Assets.xcassets in Resources */,
 				065AA784AC0901CA94AE493E /* BuiltinRules.json in Resources */,
 				0AA5AFC7F6F007E0FC696C5C /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		48F72E6F22F25CD3C2C84438 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2955454A701EE334FAC3B096 /* Assets.xcassets in Resources */,
+				3E6044AAFE83E4B1308863C3 /* BuiltinRules.json in Resources */,
+				4F6DDE9E311988FD4BC5D7C0 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -320,6 +473,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A4E9FEF12A8BE458587571C0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6DCAB23F28AEB9A9BEC8A194 /* PrivacyInfo.xcprivacy in Resources */,
+				C6FAFDF07EA85564FF39EA2C /* background.js in Resources */,
+				8591DBD32D2FC03AE645A9FE /* content.js in Resources */,
+				E446BFA199CB6B87ADB5FB37 /* icon-128.png in Resources */,
+				CDC699B393A24FF45F18D181 /* icon-256.png in Resources */,
+				F012FE2612032B1D6648BC12 /* icon-48.png in Resources */,
+				B98D92673E3CE16DA24F3C84 /* icon-96.png in Resources */,
+				623B5DADDABDDF975F57D1ED /* manifest.json in Resources */,
+				193964040F9362AA0C100FC7 /* page.js in Resources */,
+				E9FEC4E8FA0C5CD87123BAFF /* popup.html in Resources */,
+				06F4CB6BBAC4A7F3B3101831 /* popup.js in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -330,6 +501,16 @@
 				564B43D1C3F1360D0E0645FF /* AppModels.swift in Sources */,
 				FFEFDCBC1FF1FAD5E940B3C3 /* SafariWebExtensionHandler.swift in Sources */,
 				BFF7A23027524516BC8048B5 /* SharedRepository.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		675CA695CBFAF5A6343AA2EC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				327DACDB781491DB0066254E /* AppModels.swift in Sources */,
+				2844AE4D90A1214B899D6559 /* SafariWebExtensionHandler.swift in Sources */,
+				7E742C3D5CB0D2739445C791 /* SharedRepository.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -353,6 +534,26 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B6749448514ADD425B530CCC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1DBB8A7A8E129031E9834955 /* ActivityView.swift in Sources */,
+				009B598CE7393267943D2555 /* AppModels.swift in Sources */,
+				04AAF2036E1F8B588B145E03 /* Brand.swift in Sources */,
+				55082B4FE2643560FB7CAF7D /* ClearFlowMacApp.swift in Sources */,
+				94FA31886E490CB4191E2AC0 /* DashboardView.swift in Sources */,
+				D99557644756E2B2B7B88956 /* KeywordSandboxView.swift in Sources */,
+				914776514D024D866FE3D8A6 /* OnboardingView.swift in Sources */,
+				4F582D5C3856EB7179EBE168 /* RuleCatalog.swift in Sources */,
+				6A742A982D269A66CF6B9694 /* RulesView.swift in Sources */,
+				9260E8D5F4601847A17A4F44 /* SafariSettings.swift in Sources */,
+				209BA33FB246EA0F17B3CE24 /* SettingsStore.swift in Sources */,
+				4643CBA95929F6CE1D5C6F44 /* SettingsView.swift in Sources */,
+				095F5A269FABFD9BD4625F71 /* SharedRepository.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -360,6 +561,11 @@
 			isa = PBXTargetDependency;
 			target = 152F4FFDA34A30D6CB414C70 /* KeepXCleanExtension */;
 			targetProxy = 0FEB2E377939EFBB8953A30D /* PBXContainerItemProxy */;
+		};
+		C133924692C2B459F184210D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1991EB25312D12111C52A446 /* ClearFlowMacExtension */;
+			targetProxy = 072F900E0EF8B6378EC2DDD5 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -419,12 +625,12 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = 1.0.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
@@ -457,6 +663,30 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
+		};
+		38A3B071158763F411A0AB0F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = MacApp/MacClearFlow.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = MacApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.keepxclean.ios;
+				PRODUCT_NAME = ClearFlow;
+				PROVISIONING_PROFILE_SPECIFIER = "ClearFlow Mac Local";
+				SDKROOT = macosx;
+			};
+			name = Debug;
 		};
 		453B2553775725996C93946B /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -498,6 +728,49 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
+		};
+		7013C0BD42B7D0F1B5C852C1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = MacApp/MacClearFlow.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Distribution";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = MacApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.keepxclean.ios;
+				PRODUCT_NAME = ClearFlow;
+				PROVISIONING_PROFILE_SPECIFIER = "ClearFlow Mac App Store";
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		DCDBC288D8AE1675399A34CB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = MacExtension/MacClearFlowExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Distribution";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = MacExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.keepxclean.ios.Extension;
+				PRODUCT_NAME = ClearFlowExtension;
+				PROVISIONING_PROFILE_SPECIFIER = "ClearFlow Mac Extension App Store";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
 		};
 		E4D4446B9833624A0365D3A5 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -548,16 +821,35 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = 1.0.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
+		};
+		EAABE424211C7654AF203961 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = MacExtension/MacClearFlowExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = MacExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.keepxclean.ios.Extension;
+				PRODUCT_NAME = ClearFlowExtension;
+				PROVISIONING_PROFILE_SPECIFIER = "ClearFlow Mac Extension Local";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
 		};
 		FBB872544471A743CAE10D6A /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -576,11 +868,29 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		058ECB2B2874B112AA9E5059 /* Build configuration list for PBXNativeTarget "ClearFlowMacExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EAABE424211C7654AF203961 /* Debug */,
+				DCDBC288D8AE1675399A34CB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		4C4D028B80D85EDA499DE660 /* Build configuration list for PBXProject "ClearFlow" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				05A3220E14011E7D9427A64D /* Debug */,
 				E4D4446B9833624A0365D3A5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6A40EAEB2F65CC08BB585F4D /* Build configuration list for PBXNativeTarget "ClearFlowMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				38A3B071158763F411A0AB0F /* Debug */,
+				7013C0BD42B7D0F1B5C852C1 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

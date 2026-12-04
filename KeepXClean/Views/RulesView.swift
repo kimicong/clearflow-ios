@@ -37,7 +37,7 @@ struct RulesView: View {
             }
             .frame(maxWidth: 920)
             .background(Color.kxcBackground.ignoresSafeArea())
-            .toolbar(.hidden, for: .navigationBar)
+            .kxcNavigationBarHidden()
             .sheet(isPresented: $showKeywordEditor) { KeywordEditor().environmentObject(store) }
             .sheet(isPresented: $showDomainEditor) { DomainEditor().environmentObject(store) }
         }
@@ -303,13 +303,13 @@ private struct KeywordEditor: View {
                     TextField("例如：剧透关键词", text: $pattern, axis: .vertical)
                         .lineLimit(3...6)
                         .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
+                        .kxcNeverCapitalization()
                     Toggle("使用正则表达式", isOn: $isRegex)
                 }
                 Section("文本规则不区分大小写。正则最多 200 个字符，只在本机编译和匹配。") { }
             }
             .navigationTitle("添加关键词")
-            .navigationBarTitleDisplayMode(.inline)
+            .kxcInlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -340,14 +340,14 @@ private struct DomainEditor: View {
             Form {
                 Section("外链域名") {
                     TextField("spam-example.com", text: $domain)
-                        .keyboardType(.URL)
+                        .kxcURLKeyboard()
                         .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
+                        .kxcNeverCapitalization()
                 }
                 Section("可以粘贴完整 URL，保存时会自动提取域名。") { }
             }
             .navigationTitle("添加域名")
-            .navigationBarTitleDisplayMode(.inline)
+            .kxcInlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

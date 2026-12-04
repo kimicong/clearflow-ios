@@ -1,5 +1,6 @@
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
+import json
 import math
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -99,6 +100,17 @@ image = image.convert('RGB').resize((SIZE, SIZE), Image.Resampling.LANCZOS)
 
 app_icon = ROOT / 'KeepXClean/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png'
 image.save(app_icon, optimize=True)
+mac_icon_dir = ROOT / 'MacApp/Resources/Assets.xcassets/AppIcon.appiconset'
+mac_icon_dir.mkdir(parents=True, exist_ok=True)
+mac_images = []
+for size in (16, 32, 128, 256, 512):
+    for scale in (1, 2):
+        pixels = size * scale
+        filename = f'AppIcon-{pixels}.png'
+        image.resize((pixels, pixels), Image.Resampling.LANCZOS).save(mac_icon_dir / filename, optimize=True)
+        mac_images.append({'filename': filename, 'idiom': 'mac', 'scale': f'{scale}x', 'size': f'{size}x{size}'})
+(mac_icon_dir / 'Contents.json').write_text(json.dumps({'images': mac_images, 'info': {'author': 'xcode', 'version': 1}}, indent=2) + '\n')
+(ROOT / 'MacApp/Resources/Assets.xcassets/Contents.json').write_text(json.dumps({'info': {'author': 'xcode', 'version': 1}}, indent=2) + '\n')
 for size in (48, 96, 128, 256):
     image.resize((size, size), Image.Resampling.LANCZOS).save(
         ROOT / f'SafariExtension/Resources/icon-{size}.png', optimize=True
