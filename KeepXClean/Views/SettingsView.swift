@@ -31,6 +31,7 @@ struct SettingsView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 28)
+                .frame(maxWidth: 780)
             }
             .background(Color.kxcBackground.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)

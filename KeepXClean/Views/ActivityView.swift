@@ -52,6 +52,7 @@ struct ActivityView: View {
                     }
                 }
             }
+            .frame(maxWidth: 780)
             .background(Color.kxcBackground.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 0) {

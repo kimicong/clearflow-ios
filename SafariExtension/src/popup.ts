@@ -1,3 +1,10 @@
+document.getElementById('open-settings')?.addEventListener('click', () => {
+  window.location.href = 'clearflow://settings';
+});
+document.getElementById('open-safari')?.addEventListener('click', () => {
+  window.location.href = 'clearflow://enable';
+});
+
 browser.runtime.sendMessage({ type: 'getState' }, (response) => {
   void browser.runtime.lastError;
   const settings = response?.settings;

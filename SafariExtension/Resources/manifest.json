@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ClearFlow",
   "short_name": "ClearFlow",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Local-first timeline and reply filtering for X on Safari.",
   "permissions": ["nativeMessaging"],
   "host_permissions": [

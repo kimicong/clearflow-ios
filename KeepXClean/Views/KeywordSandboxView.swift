@@ -45,6 +45,7 @@ struct KeywordSandboxView: View {
                     resultSection
                 }
                 .padding(20)
+                .frame(maxWidth: 720)
             }
             .background(Color.white.ignoresSafeArea())
             .navigationTitle("关键词本地试用")

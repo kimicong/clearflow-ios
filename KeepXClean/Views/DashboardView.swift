@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DashboardView: View {
     @EnvironmentObject private var store: SettingsStore
+    @Binding var selectedTab: Int
     @State private var showSandbox = false
     private let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
@@ -18,6 +19,7 @@ struct DashboardView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 28)
+                .frame(maxWidth: 780)
             }
             .background(Color.kxcBackground.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
@@ -47,15 +49,26 @@ struct DashboardView: View {
                 ))
                 .labelsHidden()
             }
-            Button {
-                SafariSettings.openExtensionPreferences()
-            } label: {
-                Label("打开系统设置启用扩展", systemImage: "safari")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity)
+            HStack(spacing: 10) {
+                Button {
+                    SafariSettings.openExtensionPreferences()
+                } label: {
+                    Label("启用 Safari 扩展", systemImage: "safari")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .tint(.kxcGreen)
+                Button {
+                    selectedTab = 3
+                } label: {
+                    Label("应用设置", systemImage: "gearshape")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.kxcGreen)
             }
-            .buttonStyle(.bordered)
-            .tint(.kxcGreen)
         }
     }
 

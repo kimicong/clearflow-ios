@@ -94,6 +94,7 @@ sheen = Image.new('RGBA', (W, W), (0, 0, 0, 0))
 shd = ImageDraw.Draw(sheen)
 shd.ellipse(sc((-160, -420, 1160, 480)), fill=(255, 255, 255, 9))
 image = Image.alpha_composite(image, sheen)
+image = image.crop((96 * SCALE, 160 * SCALE, 928 * SCALE, 864 * SCALE))
 image = image.convert('RGB').resize((SIZE, SIZE), Image.Resampling.LANCZOS)
 
 app_icon = ROOT / 'KeepXClean/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png'

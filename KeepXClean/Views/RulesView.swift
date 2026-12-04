@@ -35,6 +35,7 @@ struct RulesView: View {
                 .padding(.vertical, 16)
                 content
             }
+            .frame(maxWidth: 920)
             .background(Color.kxcBackground.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showKeywordEditor) { KeywordEditor().environmentObject(store) }

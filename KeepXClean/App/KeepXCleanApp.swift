@@ -24,7 +24,7 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            DashboardView()
+            DashboardView(selectedTab: $selectedTab)
                 .tag(0)
                 .tabItem { Label("总览", systemImage: "sparkles.rectangle.stack") }
             RulesView()
@@ -45,6 +45,17 @@ struct RootView: View {
             OnboardingView()
                 .environmentObject(store)
                 .interactiveDismissDisabled()
+        }
+        .onOpenURL { url in
+            switch url.host {
+            case "settings":
+                selectedTab = 3
+            case "enable":
+                selectedTab = 0
+                SafariSettings.openExtensionPreferences()
+            default:
+                break
+            }
         }
     }
 }

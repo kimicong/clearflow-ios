@@ -49,6 +49,7 @@ struct OnboardingView: View {
                 }
             }
             .padding(.bottom, 28)
+            .frame(maxWidth: 680)
         }
     }
 
